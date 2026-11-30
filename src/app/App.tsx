@@ -1,0 +1,78 @@
+import { useEffect } from "react";
+import { bootstrap } from "./bootstrap";
+import { useGlobalKeymap } from "./useGlobalKeymap";
+import { useWorkspace } from "@/stores/hooks";
+import { APP } from "./config";
+import { TitleBar } from "@/components/TitleBar";
+import { MenuBar } from "@/components/MenuBar";
+import { BufferLine } from "@/components/BufferLine";
+import { WindowContainer } from "@/components/WindowContainer";
+import { MessageArea } from "@/components/MessageArea";
+import { Minibuffer } from "@/components/Minibuffer";
+import { MobileBar } from "@/components/MobileBar";
+
+function BootSplash() {
+  return (
+    <div className="boot-splash">
+      <div className="boot-mark">M-x</div>
+      <h1>{APP.title}</h1>
+      <p className="boot-lede">
+        Loading content, the search index and your saved workspace…
+      </p>
+      <div className="boot-bar">
+        <span />
+      </div>
+      <pre className="boot-log">{`;; GNU Emacs 29.1 (web)
+;; buffers · windows · commands · minibuffer · virtual filesystem`}</pre>
+    </div>
+  );
+}
+
+function ErrorScreen({ message }: { message: string | null }) {
+  return (
+    <div className="error-screen">
+      <h1>Could not load the garden</h1>
+      <p className="inline-error">{message ?? "Unknown error"}</p>
+      <p className="error-hint">
+        The generated content may be missing. Run <code>npm run build:content</code> locally, or
+        check the GitHub Actions deployment log.
+      </p>
+      <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+        Reload
+      </button>
+    </div>
+  );
+}
+
+export function App() {
+  const status = useWorkspace((state) => state.status);
+  const error = useWorkspace((state) => state.error);
+
+  useEffect(() => {
+    void bootstrap();
+  }, []);
+
+  useGlobalKeymap();
+
+  return (
+    <div className="app-frame">
+      <TitleBar />
+      <MenuBar />
+      <BufferLine />
+
+      <main className="window-area">
+        {status === "ready" ? (
+          <WindowContainer />
+        ) : status === "error" ? (
+          <ErrorScreen message={error} />
+        ) : (
+          <BootSplash />
+        )}
+      </main>
+
+      <MobileBar />
+      <MessageArea />
+      <Minibuffer />
+    </div>
+  );
+}

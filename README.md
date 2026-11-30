@@ -1,0 +1,169 @@
+# emacs-blog
+
+An Emacs-inspired personal blog and knowledge environment. It is a **static site**
+that runs entirely in the browser: Markdown lives in Git, content is pre-compiled
+at build time, and the interaction layer is a small Emacs-like runtime
+(buffers, windows, prefix keymaps, named commands, a completing minibuffer and a
+read-only virtual filesystem).
+
+No backend. No database. No tracking.
+
+## Quick start
+
+```bash
+npm install
+npm run dev
+```
+
+The dev server is served under the GitHub Pages base path by default:
+`http://localhost:5173/emacs-blog/`.
+
+`npm run dev` first runs `build:content -- --drafts`, so unpublished drafts are
+visible locally (clearly marked `[DRAFT]`). Production builds exclude them from
+the filesystem, post index, search index, RSS, sitemap and per-route HTML.
+
+### Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Generate content (with drafts) and start Vite |
+| `npm run build:content` | Compile Markdown, search index, RSS and sitemap |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest (runtime, tokenizer, path and buffer tests) |
+| `npm run build` | Content + typecheck + Vite build + per-route HTML |
+| `npm run preview` | Preview the production build |
+
+## Writing content
+
+Add Markdown files under `content/`. Every article needs frontmatter:
+
+```yaml
+---
+title: "Hello World"
+date: 2026-01-15
+updated: 2026-01-20          # optional
+description: "One sentence."  # optional
+tags: [intro, personal]      # optional
+category: blog               # required
+published: true              # required
+# slug: custom-url-segment  # optional
+---
+```
+
+- File path → route: `content/blog/2026/hello.md` → `/blog/2026/hello`.
+- `README.md` maps to `/readme`; `index.md` maps to its directory.
+- `published: false` is a draft. Drafts are only included with `--drafts`.
+- `[[Wiki Links]]` resolve by title or file basename; unresolved links are shown
+  with a warning style.
+- Relative Markdown links are rewritten to app routes; relative images are
+  copied to `public/generated/files/` and rewritten to base-aware URLs.
+- Code blocks are highlighted at build time; math is rendered with KaTeX.
+- Backlinks, reading time, headings/outline, previous/next links and raw source
+  copies are generated automatically.
+
+## URL design
+
+The URL represents the focused window's primary buffer:
+
+| URL | Buffer |
+| --- | --- |
+| `/` | `*Dashboard*` |
+| `/blog/2026/hello-world/` | the article buffer |
+| `/about/` | a directory buffer |
+| `/search/?q=kernel` | search results |
+| `/search/?tag=linux` | a tag listing |
+
+URLs end with a slash because GitHub Pages serves directory-style `index.html`
+entries; this avoids a redirect on refresh and keeps canonicals stable.
+
+`urlSync.ts` (no React Router) pushes/replaces history when the primary buffer
+changes and restores the buffer on `popstate`. The build emits real static HTML
+for every article, directory and the search route, plus `404.html` as a fallback,
+so refresh and direct links work on GitHub Pages.
+
+## Keyboard
+
+| Key | Command |
+| --- | --- |
+| `M-x` or `Esc x` | Execute command |
+| `C-g` | Cancel |
+| `C-x C-f` | Find file |
+| `C-x b` | Switch buffer |
+| `C-x C-b` | List buffers |
+| `C-x k` | Kill buffer |
+| `C-x 2 / 3` | Split below / right |
+| `C-x o` | Other window |
+| `C-x 0 / 1` | Delete window / others |
+| `C-x r m` | Bookmark article |
+| `C-x r b` | Bookmarks |
+| `C-x C-s` | Save workspace |
+| `C-h C-h` | Help |
+| `C-h k / b / m / a / f` | Describe key/bindings/mode, apropos, describe command |
+| `f` (Markdown) | Follow link by hint |
+| `TAB` (Markdown) | Toggle outline |
+| `j` / `k`, `SPC` / `DEL` | Scroll line / page |
+| `n` / `p` | Move in listings, results, directories |
+
+`Esc` is a Meta prefix, so `Esc x` always works even where the OS swallows
+`Option`/`Alt`. The keymap reads `event.code` for Meta combinations, which fixes
+macOS Option+letter dead keys. IME composition is ignored.
+
+## Architecture
+
+```
+content/            Markdown + attachments (source of truth)
+scripts/
+  build-content.ts  Markdown → HTML, TOC, backlinks, search index, RSS, sitemap
+  postbuild-pages.ts static route HTML + 404 fallback
+src/
+  runtime/          Framework-free core: VFS, buffers, windows, commands,
+                    keymaps, minibuffer, modes, URL sync
+  stores/           Vanilla Zustand stores (single source of truth) + persistence
+  commands/         Named commands; every feature is reachable through M-x
+  content/          Generated-data loaders, search, selectors
+  features/         Higher-level actions shared by commands and views
+  components/       Emacs chrome (title/menu/buffer line, panes, mode line,
+                    messages, minibuffer, which-key)
+  views/            Dashboard, Markdown, Dired-like, search, listing, help...
+  shared/           Types, path utilities, CJK-aware tokenizer
+  styles/           Themes + layout/typography
+```
+
+Key decisions:
+
+1. **Content and runtime are separate.** Markdown is data; React renders state.
+2. **Buffers are first-class.** Articles, directories, search, help, messages
+   and listings are all buffers.
+3. **Commands are the only entry point.** Key bindings, the menu bar and mouse
+   clicks all execute the same `CommandRegistry` entries.
+4. **Windows are a binary tree.** Splits replace leaves; closing replaces a split
+   with its sibling. Scroll memory is per window per buffer.
+5. **Vanilla Zustand is the single source of truth.** Runtime modules contain
+   logic, not duplicate state; React subscribes with tiny hooks.
+6. **Everything expensive happens at build time.** The browser ships no
+   remark/rehype/Shiki runtime; it fetches pre-rendered article JSON and a
+   MiniSearch index.
+7. **Search is CJK-aware.** ASCII terms are tokenized normally; CJK runs are
+   indexed as unigrams + bigrams with the same tokenizer on both sides.
+
+## Deployment
+
+The workflow at `.github/workflows/deploy.yml` builds and deploys on push to
+`main`. Configure **Settings → Pages → Source → GitHub Actions**.
+
+The workflow derives `SITE_BASE` and `SITE_URL` from the repository name, so it
+works for both project pages (`/repo/`) and user pages (`/`). For a custom
+domain, set `SITE_BASE=/` and `SITE_URL=https://your-domain` in the build
+environment.
+
+## Accessibility / normal visitors
+
+The Emacs layer is additive, not a toll booth. Every command shown in help or on
+the dashboard is a real button; the menu bar exposes discoverable actions with
+shortcut hints; articles include breadcrumbs, an outline button, tag chips,
+previous/next links and backlinks. Mobile gets a bottom toolbar, single-pane
+layout and horizontally scrollable tabs.
+
+## License
+
+Content © the author. Code: MIT.

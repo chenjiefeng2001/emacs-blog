@@ -1,0 +1,120 @@
+:root {
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans Mono CJK SC", monospace;
+  --font-size: 15px;
+  --radius: 3px;
+  --title-bar-height: 30px;
+}
+
+[data-theme="emacs-dark"] {
+  color-scheme: dark;
+  --bg: #191c21;
+  --bg-panel: #1e2229;
+  --bg-elev: #232831;
+  --bg-hover: #2a303a;
+  --bg-active: #313845;
+  --fg: #d8dee9;
+  --fg-dim: #a4b0c0;
+  --fg-faint: #8b96a6;
+  --border: #2c333d;
+  --border-strong: #3b4451;
+  --accent: #8fbcbb;
+  --accent-2: #a3be8c;
+  --accent-3: #88c0d0;
+  --selection: #262f3b;
+  --error: #d0707b;
+  --warning: #ebcb8b;
+  --success: #a3be8c;
+  --link: #88c0d0;
+  --mode-bg: #232831;
+  --mode-fg: #8b95a5;
+  --mode-active-bg: #8fbcbb;
+  --mode-active-fg: #15181d;
+  --minibuffer-bg: #1b1f26;
+  --shadow: rgba(0, 0, 0, 0.45);
+  --code-bg: #12151a;
+  --titlebar-bg: #14171b;
+  --accent-soft: rgba(143, 188, 187, 0.14);
+}
+
+[data-theme="emacs-light"] {
+  color-scheme: light;
+  --bg: #f7f5ef;
+  --bg-panel: #f1eee5;
+  --bg-elev: #ffffff;
+  --bg-hover: #ebe7db;
+  --bg-active: #e2ddcf;
+  --fg: #2a2f36;
+  --fg-dim: #4f5864;
+  --fg-faint: #5d6672;
+  --border: #dcd6c8;
+  --border-strong: #c8c0ae;
+  --accent: #2f6f6a;
+  --accent-2: #4f7a3a;
+  --accent-3: #2c5f8a;
+  --selection: #e9e4d8;
+  --error: #b23b48;
+  --warning: #9a6b00;
+  --success: #3f6b2b;
+  --link: #1f6f8b;
+  --mode-bg: #ece8dd;
+  --mode-fg: #5d6672;
+  --mode-active-bg: #2f6f6a;
+  --mode-active-fg: #f7f5ef;
+  --minibuffer-bg: #f3f0e8;
+  --shadow: rgba(40, 35, 20, 0.16);
+  --code-bg: #efece3;
+  --titlebar-bg: #eeebe2;
+  --accent-soft: rgba(47, 111, 106, 0.12);
+}
+
+[data-theme="solarized-dark"] {
+  color-scheme: dark;
+  --bg: #002b36;
+  --bg-panel: #04303c;
+  --bg-elev: #073642;
+  --bg-hover: #0b3d4a;
+  --bg-active: #104a59;
+  --fg: #eee8d5;
+  --fg-dim: #a3b1b1;
+  --fg-faint: #93a1a1;
+  --border: #0f4351;
+  --border-strong: #1b5666;
+  --accent: #2aa198;
+  --accent-2: #859900;
+  --accent-3: #268bd2;
+  --selection: #083844;
+  --error: #dc322f;
+  --warning: #b58900;
+  --success: #859900;
+  --link: #268bd2;
+  --mode-bg: #04303c;
+  --mode-fg: #93a1a1;
+  --mode-active-bg: #2aa198;
+  --mode-active-fg: #002b36;
+  --minibuffer-bg: #032f3a;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --code-bg: #01242c;
+  --titlebar-bg: #012129;
+  --accent-soft: rgba(42, 161, 152, 0.16);
+}
+
+/* Shiki dual-theme output: spans carry --shiki-light / --shiki-dark vars. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: transparent;
+}
+
+.shiki {
+  background-color: var(--shiki-light-bg) !important;
+}
+
+[data-appearance="dark"] .shiki,
+[data-appearance="dark"] .shiki span {
+  color: var(--shiki-dark);
+}
+
+[data-appearance="dark"] .shiki {
+  background-color: var(--shiki-dark-bg) !important;
+}

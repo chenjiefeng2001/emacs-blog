@@ -1,0 +1,138 @@
+import { useEffect, useRef } from "react";
+import { useWorkspace } from "@/stores/hooks";
+import {
+  acceptMinibuffer,
+  acceptMinibufferCandidate,
+  cancelMinibuffer,
+  completeMinibufferSelection,
+  minibufferHistoryAccess,
+  moveMinibufferSelection,
+  updateMinibufferInput,
+} from "@/runtime/minibuffer/minibufferManager";
+import { WhichKey } from "./WhichKey";
+
+export function Minibuffer() {
+  const minibuffer = useWorkspace((state) => state.minibuffer);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (minibuffer.active) inputRef.current?.focus();
+  }, [minibuffer.active]);
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    const native = event.nativeEvent;
+    if (native.isComposing || native.keyCode === 229) return;
+
+    switch (event.key) {
+      case "Enter":
+        event.preventDefault();
+        acceptMinibuffer();
+        return;
+      case "Escape":
+        event.preventDefault();
+        cancelMinibuffer();
+        return;
+      case "Tab":
+        event.preventDefault();
+        completeMinibufferSelection();
+        return;
+      case "ArrowDown":
+        event.preventDefault();
+        moveMinibufferSelection(1);
+        return;
+      case "ArrowUp":
+        event.preventDefault();
+        moveMinibufferSelection(-1);
+        return;
+      default:
+        break;
+    }
+
+    if (event.ctrlKey && event.key.toLowerCase() === "g") {
+      event.preventDefault();
+      cancelMinibuffer();
+      return;
+    }
+    if (event.ctrlKey && event.key.toLowerCase() === "n") {
+      event.preventDefault();
+      moveMinibufferSelection(1);
+      return;
+    }
+    if (event.ctrlKey && event.key.toLowerCase() === "p") {
+      event.preventDefault();
+      moveMinibufferSelection(-1);
+      return;
+    }
+    if (event.altKey && event.key.toLowerCase() === "n") {
+      event.preventDefault();
+      minibufferHistoryAccess("next");
+      return;
+    }
+    if (event.altKey && event.key.toLowerCase() === "p") {
+      event.preventDefault();
+      minibufferHistoryAccess("previous");
+    }
+  };
+
+  return (
+    <div className={`minibuffer-area ${minibuffer.active ? "is-active" : ""}`}>
+      <WhichKey />
+
+      {minibuffer.active && minibuffer.filtered.length > 0 && (
+        <div className="minibuffer-candidates" role="listbox">
+          {minibuffer.filtered.slice(0, 12).map((candidate, index) => (
+            <button
+              type="button"
+              role="option"
+              aria-selected={index === minibuffer.selectedIndex}
+              key={`${candidate.value}-${index}`}
+              className={`candidate ${index === minibuffer.selectedIndex ? "is-selected" : ""}`}
+              onMouseDown={(event) => {
+                event.preventDefault();
+                acceptMinibufferCandidate(index);
+              }}
+            >
+              <span className="candidate-label">{candidate.label}</span>
+              {candidate.description && (
+                <span className="candidate-description">{candidate.description}</span>
+              )}
+            </button>
+          ))}
+          {minibuffer.filtered.length > 12 && (
+            <div className="candidate-more">
+              +{minibuffer.filtered.length - 12} more… type to narrow
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="minibuffer">
+        <span className="minibuffer-prompt">
+          {minibuffer.active ? minibuffer.prompt : "M-x"}
+        </span>
+        {minibuffer.active ? (
+          <input
+            ref={inputRef}
+            className="minibuffer-input"
+            value={minibuffer.input}
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            onChange={(event) => updateMinibufferInput(event.target.value)}
+            onKeyDown={onKeyDown}
+            aria-label={minibuffer.prompt}
+          />
+        ) : (
+          <span className="minibuffer-echo">
+            {minibuffer.hint || "Welcome to My Digital Garden."}
+          </span>
+        )}
+        <span className="minibuffer-hint">
+          {minibuffer.active
+            ? "RET confirm · Tab complete · Esc cancel"
+            : "Esc x or M-x · C-h C-h help"}
+        </span>
+      </div>
+    </div>
+  );
+}

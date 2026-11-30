@@ -1,0 +1,11 @@
+node_modules/
+dist/
+public/generated/
+public/rss.xml
+public/sitemap.xml
+public/robots.txt
+coverage/
+*.local
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

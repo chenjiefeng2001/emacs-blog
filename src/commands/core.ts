@@ -1,0 +1,210 @@
+import {
+  completingRead,
+  cancelMinibuffer,
+  isMinibufferActive,
+} from "@/runtime/minibuffer/minibufferManager";
+import type { CommandRegistry } from "@/runtime/command/commandRegistry";
+import { getCommandContext } from "@/runtime/command/commandRegistry";
+import { workspaceStore } from "@/stores/workspaceStore";
+import { preferenceStore, resolveTheme } from "@/stores/preferenceStore";
+import { applyThemeDocument, saveSession } from "@/stores/session";
+import { resetWorkspace, reloadFromStorage } from "@/app/lifecycle";
+import {
+  ensureDashboard,
+  ensureMessages,
+  ensureScratch,
+  showBuffer,
+} from "@/runtime/buffer/bufferManager";
+import { openHelpOverview } from "@/features/help";
+
+export function registerCoreCommands(registry: CommandRegistry): void {
+  registry.register({
+    name: "execute-extended-command",
+    description: "Read a command name and execute it",
+    async run() {
+      const candidates = registry.list().map((command) => ({
+        value: command.name,
+        label: command.name,
+        description: command.description,
+      }));
+      const name = await completingRead({
+        prompt: "M-x ",
+        candidates,
+        allowCustom: false,
+        historyKey: "command",
+      });
+      await registry.invoke(name, getCommandContext());
+    },
+  });
+
+  registry.register({
+    name: "keyboard-quit",
+    description: "Cancel the current operation (C-g)",
+    run() {
+      const state = workspaceStore.getState();
+      const hadMinibuffer = isMinibufferActive();
+      cancelMinibuffer();
+      state.setPrefixKeys([]);
+      state.setLinkHintsActive(false);
+      if (!hadMinibuffer) state.pushMessage("Quit", "hint");
+    },
+  });
+
+  registry.register({
+    name: "save-session",
+    description: "Save buffers, layout, bookmarks and reading positions",
+    run() {
+      saveSession(true);
+    },
+  });
+
+  registry.register({
+    name: "save-session-and-exit",
+    description: "Save the session and show a close-tab hint",
+    run() {
+      saveSession(false);
+      workspaceStore
+        .getState()
+        .pushMessage("Session saved. This is a web app: close the tab when you are done.", "success");
+    },
+  });
+
+  registry.register({
+    name: "reset-session",
+    description: "Reset the workspace and clear persisted state",
+    run() {
+      resetWorkspace();
+    },
+  });
+
+  registry.register({
+    name: "restore-session",
+    description: "Reload the page and restore the saved session",
+    run() {
+      saveSession(false);
+      reloadFromStorage();
+    },
+  });
+
+  registry.register({
+    name: "toggle-restore-session",
+    description: "Toggle restoring the workspace on startup",
+    run() {
+      const next = !preferenceStore.getState().restoreSession;
+      preferenceStore.getState().setRestoreSession(next);
+      workspaceStore
+        .getState()
+        .pushMessage(`Session restore ${next ? "enabled" : "disabled"}`, "info");
+    },
+  });
+
+  registry.register({
+    name: "toggle-theme",
+    description: "Cycle Emacs Dark, Emacs Light and Solarized Dark",
+    run() {
+      preferenceStore.getState().cycleTheme();
+      applyThemeDocument();
+      const theme = resolveTheme(preferenceStore.getState().theme);
+      workspaceStore.getState().pushMessage(`Theme: ${theme.label}`, "success");
+    },
+  });
+
+  registry.register({
+    name: "increase-font-size",
+    description: "Increase the interface font size",
+    run() {
+      preferenceStore.getState().adjustFontSize(1);
+      applyThemeDocument();
+      workspaceStore
+        .getState()
+        .pushMessage(`Font size: ${preferenceStore.getState().fontSize}px`, "info");
+    },
+  });
+
+  registry.register({
+    name: "decrease-font-size",
+    description: "Decrease the interface font size",
+    run() {
+      preferenceStore.getState().adjustFontSize(-1);
+      applyThemeDocument();
+      workspaceStore
+        .getState()
+        .pushMessage(`Font size: ${preferenceStore.getState().fontSize}px`, "info");
+    },
+  });
+
+  registry.register({
+    name: "reset-font-size",
+    description: "Reset the interface font size",
+    run() {
+      preferenceStore.getState().setFontSize(15);
+      applyThemeDocument();
+      workspaceStore.getState().pushMessage("Font size reset to 15px", "info");
+    },
+  });
+
+  registry.register({
+    name: "open-dashboard",
+    description: "Open the dashboard",
+    run() {
+      const id = ensureDashboard();
+      workspaceStore.getState().patchBuffer(id, { cursor: 0 });
+      showBuffer(id);
+    },
+  });
+
+  registry.register({
+    name: "open-messages",
+    description: "Open the *Messages* buffer",
+    run() {
+      showBuffer(ensureMessages());
+    },
+  });
+
+  registry.register({
+    name: "clear-messages",
+    description: "Clear the message history",
+    run() {
+      workspaceStore.getState().clearMessages();
+      workspaceStore.getState().pushMessage("Messages cleared", "success");
+    },
+  });
+
+  registry.register({
+    name: "open-help",
+    description: "Open the help system",
+    run() {
+      openHelpOverview();
+    },
+  });
+
+  registry.register({
+    name: "open-scratch",
+    description: "Open a read-only scratch buffer",
+    run() {
+      const id = ensureScratch(
+        "A read-only scratch buffer.\n\nUse M-x view-source (or C-c C-s in an article) to inspect raw Markdown.",
+        "*Scratch*",
+      );
+      showBuffer(id);
+    },
+  });
+
+  registry.register({
+    name: "browser-back",
+    description: "Go back in browser history",
+    run() {
+      window.history.back();
+    },
+  });
+
+  registry.register({
+    name: "quit",
+    description: "Show the exit hint (there is no server to stop)",
+    run() {
+      workspaceStore
+        .getState()
+        .pushMessage("This is a static site: nothing to quit. Close the tab when you are done.", "info");
+    },
+  });
+}
