@@ -353,6 +353,20 @@ function remarkInternalLinks(ctx: LinkResolverContext) {
 /* Markdown compiler                                                   */
 /* ------------------------------------------------------------------ */
 
+function rehypeLazyImages() {
+  return (tree: unknown) => {
+    visit(tree as never, "element", (node: any) => {
+      if (node.tagName === "img") {
+        node.properties = {
+          ...node.properties,
+          loading: "lazy",
+          decoding: "async",
+        };
+      }
+    });
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* Virtual filesystem tree                                             */
 /* ------------------------------------------------------------------ */
@@ -625,6 +639,7 @@ async function main() {
           properties: { className: ["heading-anchor"] },
         })
         .use(rehypeKatex)
+        .use(rehypeLazyImages)
         .use(rehypeShiki, {
           langs: SHIKI_LANGS,
           themes: { light: "github-light", dark: "github-dark" },
