@@ -33,12 +33,11 @@ export function ListingView({ buffer }: { buffer: AppBuffer }) {
         </div>
       </header>
 
-      <div className="listing-items" ref={listRef} role="listbox" aria-label={data.title}>
+      <div className="listing-items" ref={listRef} aria-label={data.title}>
         {data.items.map((item, index) => (
           <button
             type="button"
-            role="option"
-            aria-selected={index === cursor}
+            aria-current={index === cursor ? "true" : undefined}
             data-selected={index === cursor}
             className={`listing-item ${index === cursor ? "is-selected" : ""}`}
             key={`${item.label}-${index}`}

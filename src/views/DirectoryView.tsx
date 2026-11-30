@@ -87,12 +87,11 @@ export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
         />
       </div>
 
-      <div className="directory-list" ref={listRef} role="listbox" aria-label="Directory entries">
+      <div className="directory-list" ref={listRef} aria-label="Directory entries">
         {entries.map((entry, index) => (
           <button
             type="button"
-            role="option"
-            aria-selected={index === cursor}
+            aria-current={index === cursor ? "true" : undefined}
             data-selected={index === cursor}
             className={`directory-entry ${index === cursor ? "is-selected" : ""} ${
               entry.type === "directory" ? "is-dir" : "is-file"

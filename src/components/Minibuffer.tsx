@@ -79,12 +79,11 @@ export function Minibuffer() {
       <WhichKey />
 
       {minibuffer.active && minibuffer.filtered.length > 0 && (
-        <div className="minibuffer-candidates" role="listbox">
+        <div className="minibuffer-candidates">
           {minibuffer.filtered.slice(0, 12).map((candidate, index) => (
             <button
               type="button"
-              role="option"
-              aria-selected={index === minibuffer.selectedIndex}
+              aria-current={index === minibuffer.selectedIndex ? "true" : undefined}
               key={`${candidate.value}-${index}`}
               className={`candidate ${index === minibuffer.selectedIndex ? "is-selected" : ""}`}
               onMouseDown={(event) => {

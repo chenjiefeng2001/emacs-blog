@@ -84,15 +84,14 @@ export function SearchView({ buffer }: { buffer: AppBuffer }) {
 
       {buffer.error && <div className="inline-error">{buffer.error}</div>}
 
-      <div className="search-results" ref={listRef} role="listbox" aria-label="Search results">
+      <div className="search-results" ref={listRef} aria-label="Search results">
         {buffer.loading && <div className="loading-row">Searching…</div>}
 
         {!buffer.loading &&
           hits.map((hit, index) => (
             <button
               type="button"
-              role="option"
-              aria-selected={index === cursor}
+              aria-current={index === cursor ? "true" : undefined}
               data-selected={index === cursor}
               className={`search-hit ${index === cursor ? "is-selected" : ""}`}
               key={`${hit.id}-${index}`}
