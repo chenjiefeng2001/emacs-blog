@@ -11,6 +11,7 @@ import { EmacsLine, EmacsSection } from "@/components/emacs/EmacsLine";
 
 const KEY_HELP = [
   { keys: "C-x C-f", label: "Find file", command: "find-file" },
+  { keys: "C-x d", label: "Dired", command: "list-directory" },
   { keys: "C-x b", label: "Switch buffer", command: "switch-to-buffer" },
   { keys: "C-x 2 / 3", label: "Split window", command: "split-window-below" },
   { keys: "M-x", label: "Execute command", command: "execute-extended-command" },
@@ -212,7 +213,7 @@ export function DashboardView({
       <EmacsSection
         title="Recent Articles"
         count={articleCount}
-        hint="n/p move · RET open · TAB fold"
+        hint="n/p move · RET open · a/r/R browse · TAB fold"
         open={sections.recent}
         onToggle={() => toggleSection("recent")}
         onPreview={() => {
