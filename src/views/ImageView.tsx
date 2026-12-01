@@ -5,6 +5,8 @@ import { publicAssetUrl } from "@/content/base";
 import type { ImageZoomAction } from "@/commands/media";
 import { formatBytes, formatModified } from "@/features/directory";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
+import { ExternalLink } from "lucide-react";
+import { CommandIcon } from "@/components/Icon";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 5;
@@ -51,20 +53,31 @@ export function ImageView({ buffer, focused }: { buffer: AppBuffer; focused: boo
           </p>
         </div>
         <div className="view-actions">
-          <button type="button" onClick={() => runCommand("image-zoom-out")}>
-            −
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => runCommand("image-zoom-out")}
+          >
+            <CommandIcon command="image-zoom-out" />
           </button>
           <span className="zoom-label">{Math.round(zoom * 100)}%</span>
-          <button type="button" onClick={() => runCommand("image-zoom-in")}>
-            +
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => runCommand("image-zoom-in")}
+          >
+            <CommandIcon command="image-zoom-in" />
           </button>
           <button type="button" onClick={() => runCommand("image-zoom-reset")}>
+            <CommandIcon command="image-zoom-reset" />
             Reset
           </button>
           <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
+            <CommandIcon icon={ExternalLink} />
             Open original
           </a>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

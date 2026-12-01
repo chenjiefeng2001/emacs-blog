@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { runCommand } from "@/app/runCommand";
 import { scrollContainer } from "@/runtime/window/scrolling";
 import { useWorkspace } from "@/stores/hooks";
+import { CommandIcon } from "@/components/Icon";
 
 export function MessagesView({ windowId }: { windowId: string }) {
   const messages = useWorkspace((state) => state.messages);
@@ -27,9 +28,11 @@ export function MessagesView({ windowId }: { windowId: string }) {
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("clear-messages")}>
+            <CommandIcon command="clear-messages" />
             Clear
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

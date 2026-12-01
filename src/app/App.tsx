@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { RotateCcw } from "lucide-react";
 import { bootstrap } from "./bootstrap";
 import { useGlobalKeymap } from "./useGlobalKeymap";
 import { usePreferences, useWorkspace } from "@/stores/hooks";
@@ -8,7 +9,6 @@ import { MenuBar } from "@/components/MenuBar";
 import { BufferLine } from "@/components/BufferLine";
 import { WindowContainer } from "@/components/WindowContainer";
 import { Minibuffer } from "@/components/Minibuffer";
-import { MobileBar } from "@/components/MobileBar";
 
 function BootSplash() {
   return (
@@ -37,6 +37,7 @@ function ErrorScreen({ message }: { message: string | null }) {
         check the GitHub Actions deployment log.
       </p>
       <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+        <RotateCcw size={14} strokeWidth={1.7} aria-hidden="true" />
         Reload
       </button>
     </div>
@@ -72,7 +73,6 @@ export function App() {
         )}
       </main>
 
-      <MobileBar />
       <Minibuffer />
     </div>
   );

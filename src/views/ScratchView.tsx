@@ -1,6 +1,8 @@
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
 import { workspaceStore } from "@/stores/workspaceStore";
+import { Copy } from "lucide-react";
+import { CommandIcon } from "@/components/Icon";
 
 export function ScratchView({ buffer }: { buffer: AppBuffer }) {
   const text = buffer.scratchText ?? "";
@@ -26,9 +28,11 @@ export function ScratchView({ buffer }: { buffer: AppBuffer }) {
                 );
             }}
           >
+            <CommandIcon icon={Copy} />
             Copy
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

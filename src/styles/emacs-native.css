@@ -36,7 +36,6 @@
 .title-bar,
 .menu-bar,
 .buffer-line,
-.mobile-bar,
 .minibuffer-area {
   flex: 0 0 auto;
 }
@@ -178,6 +177,23 @@ button:hover {
   font-size: inherit;
 }
 
+.menu-item-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 1ch;
+}
+
+.command-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--fg-faint);
+}
+
+.command-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+
 .menu-separator {
   margin: 2px 0;
   background: var(--border);
@@ -219,6 +235,17 @@ button:hover {
   line-height: var(--emacs-line-height);
 }
 
+.buffer-type-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--fg-faint);
+}
+
+.buffer-type-icon svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
 .buffer-tab.is-file .buffer-tab-name {
   color: var(--fg);
 }
@@ -249,23 +276,6 @@ button:hover {
 
 .buffer-line-count {
   font-size: 0.72rem;
-}
-
-.mobile-bar {
-  border-top: 1px solid var(--border);
-}
-
-.mobile-bar button {
-  border: 0;
-  background: none;
-  padding: 0 1ch;
-  color: var(--fg-dim);
-  font-size: 0.76rem;
-}
-
-.mobile-bar button:hover {
-  background: var(--selection);
-  color: var(--fg);
 }
 
 /* --- Windows, fringe and cursor ------------------------------------ */
@@ -748,6 +758,18 @@ button.emacs-line-main:focus-visible {
   color: var(--accent);
 }
 
+/* --- Empty states -------------------------------------------------- */
+
+.empty-window-icon {
+  color: var(--fg-faint);
+  opacity: 0.45;
+}
+
+.empty-window-icon svg {
+  width: 2rem;
+  height: 2rem;
+}
+
 /* --- Views, headers, footers --------------------------------------- */
 
 .view {
@@ -786,6 +808,9 @@ button.emacs-line-main:focus-visible {
 
 .view-actions button,
 .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6ch;
   padding: 0;
   border: 0;
   background: none;
@@ -1199,6 +1224,9 @@ button.emacs-line-main:focus-visible {
 }
 
 .markdown-toolbar .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5ch;
   padding: 0;
   font-size: inherit;
 }
@@ -1210,6 +1238,9 @@ button.emacs-line-main:focus-visible {
 }
 
 .markdown-toolbar .toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5ch;
   padding: 0;
   border: 0;
   background: none;

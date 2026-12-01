@@ -1,5 +1,6 @@
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
+import { CommandIcon } from "@/components/Icon";
 
 export function HelpView({ buffer }: { buffer: AppBuffer }) {
   const data = buffer.help;
@@ -10,6 +11,7 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
           <h2 className="view-title">Help</h2>
           <div className="view-actions">
             <button type="button" onClick={() => runCommand("open-help")}>
+              <CommandIcon command="open-help" />
               Overview
             </button>
           </div>
@@ -28,12 +30,15 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("help-command")}>
+            <CommandIcon command="help-command" />
             Overview
           </button>
           <button type="button" onClick={() => runCommand("describe-key")}>
+            <CommandIcon command="describe-key" />
             Describe key
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

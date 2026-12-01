@@ -5,6 +5,8 @@ import { loadCode, type CodeFileData } from "@/content/contentLoader";
 import { publicAssetUrl } from "@/content/base";
 import { formatBytes, formatModified } from "@/features/directory";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
+import { ExternalLink } from "lucide-react";
+import { CommandIcon } from "@/components/Icon";
 
 export function CodeView({ buffer, focused }: { buffer: AppBuffer; focused: boolean }) {
   const [code, setCode] = useState<CodeFileData | null>(null);
@@ -53,15 +55,19 @@ export function CodeView({ buffer, focused }: { buffer: AppBuffer; focused: bool
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("toggle-code-wrap")}>
+            <CommandIcon command="toggle-code-wrap" />
             {wrap ? "No wrap" : "Wrap"}
           </button>
           <button type="button" onClick={() => runCommand("copy-code")}>
+            <CommandIcon command="copy-code" />
             Copy
           </button>
           <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
+            <CommandIcon icon={ExternalLink} />
             Raw file
           </a>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

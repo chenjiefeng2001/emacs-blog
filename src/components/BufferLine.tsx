@@ -1,6 +1,7 @@
 import { useWorkspace } from "@/stores/hooks";
 import { switchToBuffer } from "@/runtime/buffer/bufferManager";
 import { findLeaf } from "@/runtime/window/windowManager";
+import { BufferTypeIcon } from "@/components/Icon";
 
 export function BufferLine() {
   const buffers = useWorkspace((state) => state.buffers);
@@ -28,6 +29,7 @@ export function BufferLine() {
               onClick={() => switchToBuffer(buffer.id)}
               title={buffer.path ?? buffer.name}
             >
+              <BufferTypeIcon type={buffer.type} />
               {buffer.loading ? "… " : ""}
               {buffer.draft ? "* " : ""}
               {buffer.name}

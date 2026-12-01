@@ -13,6 +13,7 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
+import { CommandIcon } from "@/components/Icon";
 
 export function TodoView({
   buffer,
@@ -85,12 +86,15 @@ export function TodoView({
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("toggle-todo")}>
+            <CommandIcon command="toggle-todo" />
             Toggle selected
           </button>
           <button type="button" onClick={() => runCommand("clear-todo-overrides")}>
+            <CommandIcon command="clear-todo-overrides" />
             Clear overrides
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

@@ -15,6 +15,7 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
+import { CommandIcon } from "@/components/Icon";
 
 export function DirectoryView({
   buffer,
@@ -104,21 +105,27 @@ export function DirectoryView({
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("directory-up")}>
+            <CommandIcon command="directory-up" />
             ← Parent
           </button>
           <button type="button" onClick={() => runCommand("refresh-directory")}>
+            <CommandIcon command="refresh-directory" />
             Refresh
           </button>
           <button type="button" onClick={() => runCommand("cycle-directory-sort")}>
+            <CommandIcon command="cycle-directory-sort" />
             Sort: {data.sort}
           </button>
           <button type="button" onClick={() => runCommand("toggle-directory-hidden")}>
+            <CommandIcon command="toggle-directory-hidden" />
             {data.showHidden ? "Hide dotfiles" : "Show hidden"}
           </button>
           <button type="button" onClick={() => runCommand("filter-directory")}>
+            <CommandIcon command="filter-directory" />
             Filter /
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

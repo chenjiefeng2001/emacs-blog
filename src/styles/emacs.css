@@ -798,39 +798,6 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Mobile toolbar                                                     */
-/* ------------------------------------------------------------------ */
-
-.mobile-bar {
-  display: none;
-  gap: 4px;
-  padding: 4px 6px;
-  background: var(--bg-panel);
-  border-top: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.mobile-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.mobile-bar button {
-  flex: 0 0 auto;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elev);
-  color: var(--fg-dim);
-  border-radius: 3px;
-  padding: 5px 10px;
-  font-size: 0.74rem;
-}
-
-.mobile-bar button:hover {
-  color: var(--fg);
-  background: var(--bg-hover);
-}
-
-/* ------------------------------------------------------------------ */
 /* Views — shared                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -3130,10 +3097,6 @@
 
   .dash-side .dash-card {
     flex: 1 1 240px;
-  }
-
-  .mobile-bar {
-    display: flex;
   }
 
   .message-area {

@@ -238,8 +238,9 @@ environment.
 The Emacs layer is additive, not a toll booth. Every command shown in help or on
 the dashboard is a real button; the menu bar exposes discoverable actions with
 shortcut hints; articles include breadcrumbs, an outline button, tag chips,
-previous/next links and backlinks. Mobile gets a bottom toolbar, single-pane
-layout and horizontally scrollable tabs.
+previous/next links and backlinks. Mobile keeps the same single-pane layout,
+horizontally scrollable tabs, menu bar and minibuffer instead of a separate
+bottom toolbar.
 
 ## License
 

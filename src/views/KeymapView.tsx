@@ -7,6 +7,7 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
+import { CommandIcon } from "@/components/Icon";
 
 export function KeymapView({
   buffer,
@@ -64,6 +65,7 @@ export function KeymapView({
             disabled={!selected || selected.unbound}
             onClick={() => runCommand("rebind-key-at-point")}
           >
+            <CommandIcon command="rebind-key-at-point" />
             Rebind selected
           </button>
           <button
@@ -71,12 +73,15 @@ export function KeymapView({
             disabled={!selected}
             onClick={() => runCommand("unbind-key-at-point")}
           >
+            <CommandIcon command="unbind-key-at-point" />
             Unbind
           </button>
           <button type="button" onClick={() => runCommand("reset-keymap")}>
+            <CommandIcon command="reset-keymap" />
             Reset all
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>
@@ -84,6 +89,7 @@ export function KeymapView({
 
       <div className="keymap-toolbar">
         <button type="button" onClick={() => runCommand("set-key-binding")}>
+          <CommandIcon command="set-key-binding" />
           Add / override binding
         </button>
         <span>

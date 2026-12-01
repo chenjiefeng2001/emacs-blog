@@ -7,6 +7,7 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
+import { CommandIcon } from "@/components/Icon";
 
 const QUICK_QUERIES = [
   { label: "Org notes", query: "type:org" },
@@ -103,15 +104,19 @@ export function SearchView({
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("search-blog")}>
+            <CommandIcon command="search-blog" />
             New search
           </button>
           <button type="button" onClick={() => runCommand("list-todos")}>
+            <CommandIcon command="list-todos" />
             TODO
           </button>
           <button type="button" onClick={() => runCommand("blog-tags")}>
+            <CommandIcon command="blog-tags" />
             Tags
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>
@@ -136,6 +141,7 @@ export function SearchView({
           }}
         />
         <button type="submit" className="btn btn-primary">
+          <CommandIcon command="search-blog" />
           Search
         </button>
         {QUICK_QUERIES.map((entry) => (

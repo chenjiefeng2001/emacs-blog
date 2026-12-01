@@ -9,6 +9,8 @@ import { syncOrgTodoOverrides, toggleOrgFold } from "@/features/org";
 import { toggleTodoOverride } from "@/features/todos";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { usePreferences, useWorkspace } from "@/stores/hooks";
+import { RotateCcw } from "lucide-react";
+import { CommandIcon } from "@/components/Icon";
 
 interface LinkHintBadge {
   key: string;
@@ -291,6 +293,7 @@ export function MarkdownView({
           <h2 className="view-title">{buffer.name}</h2>
           <div className="view-actions">
             <button type="button" onClick={() => runCommand("open-dashboard")}>
+              <CommandIcon command="open-dashboard" />
               Dashboard
             </button>
           </div>
@@ -306,6 +309,7 @@ export function MarkdownView({
             void ensurePostForBuffer(buffer.id).catch(() => undefined);
           }}
         >
+          <CommandIcon icon={RotateCcw} />
           Retry
         </button>
       </div>
@@ -328,7 +332,7 @@ export function MarkdownView({
 
       <div className="markdown-toolbar">
         <button type="button" className="link-button" onClick={() => runCommand("open-dashboard")}>
-          ← *Dashboard*
+          <CommandIcon command="open-dashboard" />← *Dashboard*
         </button>
         <span className="toolbar-sep">·</span>
         <span className="toolbar-meta">{post.category}</span>
@@ -336,28 +340,35 @@ export function MarkdownView({
         <span className="toolbar-meta">{post.date}</span>
         <span className="toolbar-spacer" />
         <button type="button" className="toolbar-button" onClick={() => runCommand("toggle-outline")}>
+          <CommandIcon command="toggle-outline" />
           Outline
         </button>
         {isOrg && (
           <>
             <button type="button" className="toolbar-button" onClick={() => runCommand("org-toggle-fold")}>
+              <CommandIcon command="org-toggle-fold" />
               Fold
             </button>
             <button type="button" className="toolbar-button" onClick={() => runCommand("org-toggle-todo")}>
+              <CommandIcon command="org-toggle-todo" />
               TODO
             </button>
             <button type="button" className="toolbar-button" onClick={() => runCommand("list-todos")}>
+              <CommandIcon command="list-todos" />
               Tasks
             </button>
           </>
         )}
         <button type="button" className="toolbar-button" onClick={() => runCommand("backlinks")}>
+          <CommandIcon command="backlinks" />
           Backlinks {post.backlinks.length > 0 && `(${post.backlinks.length})`}
         </button>
         <button type="button" className="toolbar-button" onClick={() => runCommand("view-source")}>
+          <CommandIcon command="view-source" />
           Source
         </button>
         <button type="button" className="toolbar-button" onClick={() => runCommand("markdown-copy-link")}>
+          <CommandIcon command="markdown-copy-link" />
           Copy link
         </button>
         {isOrg && localTodoCount > 0 && (

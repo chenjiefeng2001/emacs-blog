@@ -1,6 +1,8 @@
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
 import { publicAssetUrl } from "@/content/base";
+import { Download, ExternalLink } from "lucide-react";
+import { CommandIcon } from "@/components/Icon";
 
 export function PdfView({ buffer }: { buffer: AppBuffer }) {
   if (!buffer.path) return <div className="view pdf-view">PDF buffer has no path.</div>;
@@ -17,12 +19,15 @@ export function PdfView({ buffer }: { buffer: AppBuffer }) {
         </div>
         <div className="view-actions">
           <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
+            <CommandIcon icon={ExternalLink} />
             Open in new tab
           </a>
           <a className="btn" href={url} download>
+            <CommandIcon icon={Download} />
             Download
           </a>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

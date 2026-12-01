@@ -6,6 +6,8 @@ import { layoutGraph } from "@/features/graphLayout";
 import { openRoutePath } from "@/runtime/buffer/bufferManager";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { EmacsLine } from "@/components/emacs/EmacsLine";
+import { Play } from "lucide-react";
+import { CommandIcon } from "@/components/Icon";
 
 const PALETTE = [
   "#8fbcbb", "#a3be8c", "#88c0d0", "#ebcb8b", "#b48ead",
@@ -83,6 +85,7 @@ export function GraphView({
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("open-graph")}>
+            <CommandIcon command="open-graph" />
             Whole graph
           </button>
           <button
@@ -90,6 +93,7 @@ export function GraphView({
             onClick={() => runCommand("graph-focus-selected")}
             disabled={!selected}
           >
+            <CommandIcon command="graph-focus-selected" />
             Focus selected
           </button>
           <button
@@ -99,9 +103,11 @@ export function GraphView({
             }}
             disabled={!selected}
           >
+            <CommandIcon icon={Play} />
             Open selected
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>

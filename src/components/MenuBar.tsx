@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { runCommand } from "@/app/runCommand";
 import { bindingForCommand } from "@/runtime/keymap/keymapManager";
 import { findLeaf } from "@/runtime/window/windowManager";
 import { usePreferences, useWorkspace } from "@/stores/hooks";
+import { CommandIcon } from "@/components/Icon";
 
 interface MenuEntry {
   label?: string;
@@ -176,7 +177,10 @@ export function MenuBar() {
                       key={`${entry.label}-${index}`}
                       onClick={() => activate(entry)}
                     >
-                      <span className="menu-item-label">{entry.label}</span>
+                      <span className="menu-item-label">
+                        <CommandIcon command={entry.command ?? ""} />
+                        {entry.label}
+                      </span>
                       {entry.command && (
                         <span className="menu-item-key">
                           {bindingForCommand(entry.command, mode)}

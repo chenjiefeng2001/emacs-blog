@@ -5,6 +5,7 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
+import { CommandIcon } from "@/components/Icon";
 
 export function ListingView({
   buffer,
@@ -50,9 +51,11 @@ export function ListingView({
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("open-this-item")}>
+            <CommandIcon command="open-this-item" />
             Open RET
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
+            <CommandIcon command="kill-this-buffer" />
             Close
           </button>
         </div>
