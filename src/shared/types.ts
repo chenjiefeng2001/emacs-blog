@@ -283,6 +283,8 @@ export interface MinibufferState {
   historyKey?: string;
   /** Text shown in the echo area when idle. */
   hint: string;
+  /** Face used by the echo area for the current hint. */
+  hintKind: MessageEntry["kind"];
 }
 
 export interface Bookmark {

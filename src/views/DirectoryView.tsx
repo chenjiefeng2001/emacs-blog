@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
 import {
@@ -11,24 +11,25 @@ import {
   openPath,
   patchDirectory,
 } from "@/runtime/buffer/bufferManager";
+import {
+  EmacsInteractiveList,
+  type EmacsListRow,
+} from "@/components/emacs/EmacsInteractiveList";
 
-export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
+export function DirectoryView({
+  buffer,
+  focused,
+}: {
+  buffer: AppBuffer;
+  focused: boolean;
+}) {
   const data = buffer.directory;
-  const listRef = useRef<HTMLDivElement>(null);
   const entries = useMemo(
     () => (data ? visibleDirectoryEntries(data) : []),
     [data?.entries, data?.filter, data?.sort, data?.showHidden],
   );
 
   const cursor = Math.min(data?.cursor ?? 0, Math.max(0, entries.length - 1));
-
-  useEffect(() => {
-    const container = listRef.current;
-    if (!container) return;
-    container
-      .querySelector<HTMLElement>("[data-selected='true']")
-      ?.scrollIntoView({ block: "nearest" });
-  }, [cursor, data?.filter, data?.sort]);
 
   if (!data) {
     return <div className="view directory-view">Directory buffer has no data.</div>;
@@ -42,6 +43,45 @@ export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
       : [...data.marks, path];
     patchDirectory(buffer.id, { marks, cursor: index });
   };
+
+  const rows: EmacsListRow[] = entries.map((entry, index) => {
+    const marked = data.marks.includes(entry.path);
+    return {
+      key: entry.path,
+      className: `dired-line ${entry.type === "directory" ? "is-dir" : "is-file"} ${
+        marked ? "is-marked" : ""
+      }`,
+      ariaLabel: `${marked ? "Unmark" : "Mark"} ${entry.name}, or RET to open`,
+      preview: `${entryKind(entry)} ${entry.name} · ${formatBytes(entry.size)} · ${formatModified(entry.modified)}`,
+      prefix: (
+        <button
+          type="button"
+          className={`directory-mark ${marked ? "is-marked" : ""}`}
+          aria-label={`${marked ? "Unmark" : "Mark"} ${entry.name}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            toggleMark(entry.path, index);
+          }}
+        >
+          {marked ? "■" : "□"}
+        </button>
+      ),
+      onActivate: () => openPath(entry.path),
+      columns: [
+        { content: entryKind(entry), width: "3ch", className: "dired-kind" },
+        {
+          content: `${entry.name}${entry.type === "directory" ? "/" : ""}`,
+          className: "dired-name",
+        },
+        { content: formatBytes(entry.size), width: "9ch", align: "right", className: "dired-size" },
+        {
+          content: formatModified(entry.modified),
+          width: "16ch",
+          className: "dired-modified",
+        },
+      ],
+    };
+  });
 
   return (
     <div className="view directory-view">
@@ -109,57 +149,22 @@ export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
         )}
       </div>
 
-      <div className="directory-list" ref={listRef} aria-label="Directory entries">
-        <div className="directory-row directory-head">
-          <span />
-          <span>Type</span>
-          <span>Name</span>
-          <span>Size</span>
-          <span>Modified</span>
-        </div>
-
-        {entries.map((entry, index) => {
-          const marked = data.marks.includes(entry.path);
-          return (
-            <div
-              key={entry.path}
-              data-selected={index === cursor}
-              className={`directory-entry ${index === cursor ? "is-selected" : ""} ${
-                entry.type === "directory" ? "is-dir" : "is-file"
-              } ${marked ? "is-marked" : ""}`}
-              onMouseDown={() => patchDirectory(buffer.id, { cursor: index })}
-            >
-              <button
-                type="button"
-                className={`directory-mark ${marked ? "is-marked" : ""}`}
-                aria-label={`${marked ? "Unmark" : "Mark"} ${entry.name}`}
-                onClick={() => toggleMark(entry.path, index)}
-              >
-                {marked ? "■" : "□"}
-              </button>
-              <button
-                type="button"
-                className="directory-open"
-                onClick={() => openPath(entry.path)}
-              >
-                <span className="directory-kind">{entryKind(entry)}</span>
-                <span className="directory-name">
-                  {entry.name}
-                  {entry.type === "directory" ? "/" : ""}
-                </span>
-                <span className="directory-size">{formatBytes(entry.size)}</span>
-                <span className="directory-modified">{formatModified(entry.modified)}</span>
-              </button>
-            </div>
-          );
-        })}
-
-        {entries.length === 0 && (
-          <div className="empty-state">
-            {data.filter ? `No entries matching “${data.filter}”.` : "Empty directory."}
-          </div>
-        )}
-      </div>
+      <EmacsInteractiveList
+        rows={rows}
+        cursor={cursor}
+        focused={focused}
+        ariaLabel="Directory entries"
+        className="directory-list"
+        header={[
+          { content: "T", width: "3ch", className: "dired-kind" },
+          { content: "Name", className: "dired-name" },
+          { content: "Size", width: "9ch", align: "right" },
+          { content: "Modified", width: "16ch", className: "dired-modified" },
+        ]}
+        emptyText={
+          data.filter ? `No entries matching “${data.filter}”.` : "Empty directory."
+        }
+      />
 
       <footer className="view-footer">
         <span>

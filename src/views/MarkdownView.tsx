@@ -367,27 +367,53 @@ export function MarkdownView({
 
       <div className="markdown-article" ref={articleRef} onClick={onClick}>
         <header className="article-header">
-          <div className="article-kicker">
-            {isOrg ? "Org" : "Markdown"} · {post.category} · {post.date}
-            {post.updated && post.updated !== post.date ? ` · updated ${post.updated}` : ""}
-            {isOrg && post.openTodoCount ? ` · ${post.openTodoCount} open task(s)` : ""}
-          </div>
-          <h1 className="article-title">{post.title}</h1>
-          {post.description && <p className="article-description">{post.description}</p>}
-          <div className="article-tag-row">
-            {post.tags.map((tag) => (
-              <button
-                type="button"
-                className="tag-chip"
-                key={tag}
-                onClick={() => runCommand("search-tag", [tag])}
-              >
-                #{tag}
-              </button>
-            ))}
-            <span className="article-reading-time">
-              {post.readingTime} min · {post.wordCount} words
-            </span>
+          <div className="org-property-drawer">
+            <div className="org-prop">
+              <span className="org-prop-key">#+TITLE:</span>
+              <h1 className="article-title">{post.title}</h1>
+            </div>
+            <div className="org-prop">
+              <span className="org-prop-key">#+DATE:</span>
+              <span className="org-prop-value">
+                {post.date}
+                {post.updated && post.updated !== post.date
+                  ? ` (updated ${post.updated})`
+                  : ""}
+              </span>
+            </div>
+            <div className="org-prop">
+              <span className="org-prop-key">#+CATEGORY:</span>
+              <span className="org-prop-value">{post.category}</span>
+            </div>
+            <div className="org-prop">
+              <span className="org-prop-key">#+FORMAT:</span>
+              <span className="org-prop-value">{isOrg ? "Org" : "Markdown"}</span>
+            </div>
+            {post.description && (
+              <div className="org-prop">
+                <span className="org-prop-key">#+DESCRIPTION:</span>
+                <span className="org-prop-value">{post.description}</span>
+              </div>
+            )}
+            <div className="org-prop">
+              <span className="org-prop-key">#+TAGS:</span>
+              <span className="org-prop-value article-tag-row">
+                {post.tags.map((tag) => (
+                  <button
+                    type="button"
+                    className="tag-chip"
+                    key={tag}
+                    onClick={() => runCommand("search-tag", [tag])}
+                  >
+                    #{tag}
+                  </button>
+                ))}
+                <span className="article-reading-time">
+                  {post.readingTime} min · {post.wordCount} words
+                  {isOrg && post.openTodoCount ? ` · ${post.openTodoCount} open task(s)` : ""}
+                </span>
+              </span>
+            </div>
           </div>
         </header>
 

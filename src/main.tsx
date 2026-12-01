@@ -7,6 +7,7 @@ import "katex/dist/katex.min.css";
 import "./styles/themes.css";
 import "./styles/global.css";
 import "./styles/emacs.css";
+import "./styles/emacs-native.css";
 import { App } from "./app/App";
 
 const container = document.getElementById("root");

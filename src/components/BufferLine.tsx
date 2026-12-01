@@ -1,5 +1,5 @@
 import { useWorkspace } from "@/stores/hooks";
-import { killBuffer, switchToBuffer } from "@/runtime/buffer/bufferManager";
+import { switchToBuffer } from "@/runtime/buffer/bufferManager";
 import { findLeaf } from "@/runtime/window/windowManager";
 
 export function BufferLine() {
@@ -13,13 +13,12 @@ export function BufferLine() {
 
   return (
     <div className="buffer-line" aria-label="Open buffers">
-      <span className="buffer-line-label">Buffers</span>
       <div className="buffer-tabs">
         {ordered.map((buffer) => (
           <div
             key={buffer.id}
             className={`buffer-tab ${buffer.id === focusedId ? "is-current" : ""} ${
-              buffer.type === "markdown" ? "is-file" : "is-special"
+              buffer.type === "markdown" || buffer.type === "org" ? "is-file" : "is-special"
             }`}
           >
             <button
@@ -29,25 +28,13 @@ export function BufferLine() {
               onClick={() => switchToBuffer(buffer.id)}
               title={buffer.path ?? buffer.name}
             >
-              {buffer.loading && <span className="dot dot-loading" aria-label="loading" />}
-              {buffer.draft && <span className="dot dot-draft" aria-label="draft" />}
+              {buffer.loading ? "… " : ""}
+              {buffer.draft ? "* " : ""}
               {buffer.name}
-            </button>
-            <button
-              type="button"
-              className="buffer-tab-close"
-              aria-label={`Kill ${buffer.name}`}
-              onClick={(event) => {
-                event.stopPropagation();
-                killBuffer(buffer.id);
-              }}
-            >
-              ×
             </button>
           </div>
         ))}
       </div>
-      <span className="buffer-line-count">{ordered.length}</span>
     </div>
   );
 }

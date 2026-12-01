@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { runCommand } from "@/app/runCommand";
 import { useWorkspace } from "@/stores/hooks";
 import {
   acceptMinibuffer,
@@ -79,11 +80,12 @@ export function Minibuffer() {
       <WhichKey />
 
       {minibuffer.active && minibuffer.filtered.length > 0 && (
-        <div className="minibuffer-candidates">
+        <div className="minibuffer-candidates" role="listbox" aria-label="Completion candidates">
           {minibuffer.filtered.slice(0, 12).map((candidate, index) => (
             <button
               type="button"
-              aria-current={index === minibuffer.selectedIndex ? "true" : undefined}
+              role="option"
+              aria-selected={index === minibuffer.selectedIndex}
               key={`${candidate.value}-${index}`}
               className={`candidate ${index === minibuffer.selectedIndex ? "is-selected" : ""}`}
               onMouseDown={(event) => {
@@ -91,6 +93,9 @@ export function Minibuffer() {
                 acceptMinibufferCandidate(index);
               }}
             >
+              <span className="candidate-cursor" aria-hidden="true">
+                {index === minibuffer.selectedIndex && <span className="emacs-point is-solid" />}
+              </span>
               <span className="candidate-label">{candidate.label}</span>
               {candidate.description && (
                 <span className="candidate-description">{candidate.description}</span>
@@ -105,32 +110,39 @@ export function Minibuffer() {
         </div>
       )}
 
-      <div className="minibuffer">
-        <span className="minibuffer-prompt">
-          {minibuffer.active ? minibuffer.prompt : "M-x"}
-        </span>
+      <div className={`minibuffer ${minibuffer.active ? "is-active" : "is-idle"}`}>
         {minibuffer.active ? (
-          <input
-            ref={inputRef}
-            className="minibuffer-input"
-            value={minibuffer.input}
-            spellCheck={false}
-            autoComplete="off"
-            autoCapitalize="off"
-            onChange={(event) => updateMinibufferInput(event.target.value)}
-            onKeyDown={onKeyDown}
-            aria-label={minibuffer.prompt}
-          />
+          <>
+            <span className="minibuffer-prompt">{minibuffer.prompt}</span>
+            <input
+              ref={inputRef}
+              className="minibuffer-input"
+              value={minibuffer.input}
+              spellCheck={false}
+              autoComplete="off"
+              autoCapitalize="off"
+              onChange={(event) => updateMinibufferInput(event.target.value)}
+              onKeyDown={onKeyDown}
+              aria-label={minibuffer.prompt}
+            />
+            <span className="minibuffer-hint">RET confirm · Tab complete · Esc cancel</span>
+          </>
         ) : (
-          <span className="minibuffer-echo">
-            {minibuffer.hint || "Welcome to My Digital Garden."}
-          </span>
+          <>
+            <button
+              type="button"
+              className={`minibuffer-echo-button is-${minibuffer.hintKind}`}
+              onClick={() => runCommand("open-messages")}
+              title="Open *Messages*"
+              aria-label={`Echo area. ${minibuffer.hint || "Ready"}. Open *Messages*`}
+            >
+              <span role="status" aria-live="polite" className="minibuffer-echo">
+                {minibuffer.hint || "Ready."}
+              </span>
+            </button>
+            <span className="minibuffer-hint">M-x / Esc x · C-h C-h help</span>
+          </>
         )}
-        <span className="minibuffer-hint">
-          {minibuffer.active
-            ? "RET confirm · Tab complete · Esc cancel"
-            : "Esc x or M-x · C-h C-h help"}
-        </span>
       </div>
     </div>
   );

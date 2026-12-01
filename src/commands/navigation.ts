@@ -162,6 +162,85 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
   });
 
   registry.register({
+    name: "first-item",
+    description: "Move to the first item in the current listing",
+    run() {
+      const buffer = getCurrentBuffer();
+      if (!buffer) return;
+      if (buffer.directory) {
+        patchDirectory(buffer.id, { cursor: 0 });
+        return;
+      }
+      if (buffer.search) {
+        setSearchCursor(buffer.id, 0);
+        return;
+      }
+      if (buffer.listing) {
+        patchListing(buffer.id, { cursor: 0 });
+        return;
+      }
+      if (buffer.graph) {
+        workspaceStore.getState().patchBuffer(buffer.id, { graph: { ...buffer.graph, cursor: 0 } });
+        return;
+      }
+      if (buffer.todo) {
+        patchTodoBuffer(buffer.id, { cursor: 0 });
+        return;
+      }
+      if (buffer.type === "keymap" || buffer.type === "dashboard") {
+        workspaceStore.getState().patchBuffer(buffer.id, { cursor: 0 });
+      }
+    },
+  });
+
+  registry.register({
+    name: "last-item",
+    description: "Move to the last item in the current listing",
+    run() {
+      const buffer = getCurrentBuffer();
+      if (!buffer) return;
+      if (buffer.directory) {
+        const entries = filteredEntries(buffer.directory);
+        patchDirectory(buffer.id, { cursor: Math.max(0, entries.length - 1) });
+        return;
+      }
+      if (buffer.search) {
+        setSearchCursor(buffer.id, Math.max(0, buffer.search.hits.length - 1));
+        return;
+      }
+      if (buffer.listing) {
+        patchListing(buffer.id, { cursor: Math.max(0, buffer.listing.items.length - 1) });
+        return;
+      }
+      if (buffer.graph) {
+        const nodes = displayGraphNodes(buffer.graph);
+        workspaceStore.getState().patchBuffer(buffer.id, {
+          graph: { ...buffer.graph, cursor: Math.max(0, nodes.length - 1) },
+        });
+        return;
+      }
+      if (buffer.todo) {
+        const todos = filteredTodos(buffer.todo.filter);
+        patchTodoBuffer(buffer.id, { cursor: Math.max(0, todos.length - 1) });
+        return;
+      }
+      if (buffer.type === "keymap") {
+        const rows = keymapRows(preferenceStore.getState().keymapOverrides);
+        workspaceStore.getState().patchBuffer(buffer.id, {
+          cursor: Math.max(0, rows.length - 1),
+        });
+        return;
+      }
+      if (buffer.type === "dashboard") {
+        const posts = recentPosts(workspaceStore.getState().posts);
+        workspaceStore.getState().patchBuffer(buffer.id, {
+          cursor: Math.max(0, posts.length - 1),
+        });
+      }
+    },
+  });
+
+  registry.register({
     name: "open-this-item",
     description: "Open the item at point",
     run() {

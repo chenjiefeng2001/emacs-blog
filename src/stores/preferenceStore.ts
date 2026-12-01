@@ -17,6 +17,9 @@ export interface PreferenceState {
   todoOverrides: Record<string, string>;
   keymapOverrides: Record<string, string | null>;
   restoreSession: boolean;
+  titleBarVisible: boolean;
+  menuBarVisible: boolean;
+  tabLineVisible: boolean;
   hydrated: boolean;
 
   setTheme(theme: string): void;
@@ -35,6 +38,7 @@ export interface PreferenceState {
   setKeyOverride(sequence: string, command: string | null): void;
   resetKeymap(): void;
   setRestoreSession(value: boolean): void;
+  setChromeVisible(target: "titleBar" | "menuBar" | "tabLine", value: boolean): void;
   hydrate(snapshot: Partial<PreferenceState>): void;
   reset(): void;
 }
@@ -57,6 +61,9 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
   todoOverrides: {},
   keymapOverrides: {},
   restoreSession: true,
+  titleBarVisible: true,
+  menuBarVisible: true,
+  tabLineVisible: true,
   hydrated: false,
 
   setTheme(theme) {
@@ -138,6 +145,12 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
     set({ restoreSession: value });
   },
 
+  setChromeVisible(target, value) {
+    if (target === "titleBar") set({ titleBarVisible: value });
+    else if (target === "menuBar") set({ menuBarVisible: value });
+    else set({ tabLineVisible: value });
+  },
+
   hydrate(snapshot) {
     set({
       ...(snapshot.theme && THEMES.some((entry) => entry.name === snapshot.theme)
@@ -163,6 +176,15 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       ...(typeof snapshot.restoreSession === "boolean"
         ? { restoreSession: snapshot.restoreSession }
         : {}),
+      ...(typeof snapshot.titleBarVisible === "boolean"
+        ? { titleBarVisible: snapshot.titleBarVisible }
+        : {}),
+      ...(typeof snapshot.menuBarVisible === "boolean"
+        ? { menuBarVisible: snapshot.menuBarVisible }
+        : {}),
+      ...(typeof snapshot.tabLineVisible === "boolean"
+        ? { tabLineVisible: snapshot.tabLineVisible }
+        : {}),
       hydrated: true,
     });
   },
@@ -179,6 +201,9 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       todoOverrides: {},
       keymapOverrides: {},
       restoreSession: true,
+      titleBarVisible: true,
+      menuBarVisible: true,
+      tabLineVisible: true,
       hydrated: true,
     });
   },

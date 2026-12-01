@@ -25,17 +25,17 @@ export function BufferContent({
 }) {
   switch (buffer.type) {
     case "dashboard":
-      return <DashboardView buffer={buffer} />;
+      return <DashboardView buffer={buffer} focused={focused} />;
     case "markdown":
     case "org":
       return <MarkdownView buffer={buffer} windowId={windowId} focused={focused} />;
     case "directory":
-      return <DirectoryView buffer={buffer} />;
+      return <DirectoryView buffer={buffer} focused={focused} />;
     case "search":
-      return <SearchView buffer={buffer} />;
+      return <SearchView buffer={buffer} focused={focused} />;
     case "listing":
     case "buffer-list":
-      return <ListingView buffer={buffer} />;
+      return <ListingView buffer={buffer} focused={focused} />;
     case "help":
       return <HelpView buffer={buffer} />;
     case "messages":
@@ -49,11 +49,11 @@ export function BufferContent({
     case "code":
       return <CodeView buffer={buffer} focused={focused} />;
     case "graph":
-      return <GraphView buffer={buffer} />;
+      return <GraphView buffer={buffer} focused={focused} />;
     case "todo":
-      return <TodoView buffer={buffer} />;
+      return <TodoView buffer={buffer} focused={focused} />;
     case "keymap":
-      return <KeymapView buffer={buffer} />;
+      return <KeymapView buffer={buffer} focused={focused} />;
     default:
       return <div className="view-unknown">Unknown buffer type: {buffer.type}</div>;
   }

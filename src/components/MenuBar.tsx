@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { runCommand } from "@/app/runCommand";
 import { bindingForCommand } from "@/runtime/keymap/keymapManager";
 import { findLeaf } from "@/runtime/window/windowManager";
-import { useWorkspace } from "@/stores/hooks";
-import { usePreferences } from "@/stores/hooks";
+import { usePreferences, useWorkspace } from "@/stores/hooks";
 
 interface MenuEntry {
   label?: string;
@@ -37,16 +36,21 @@ const MENUS: MenuDefinition[] = [
       { label: "Remove bookmark", command: "remove-bookmark" },
       { separator: true },
       { label: "Copy article link", command: "markdown-copy-link" },
-      { label: "View Markdown source", command: "view-source" },
+      { label: "View source", command: "view-source" },
     ],
   },
   {
-    label: "View",
+    label: "Options",
     entries: [
       { label: "Toggle theme", command: "toggle-theme" },
       { label: "Increase font size", command: "increase-font-size" },
       { label: "Decrease font size", command: "decrease-font-size" },
       { label: "Reset font size", command: "reset-font-size" },
+      { separator: true },
+      { label: "Toggle title bar", command: "toggle-title-bar" },
+      { label: "Toggle menu bar", command: "toggle-menu-bar" },
+      { label: "Toggle tab line", command: "toggle-tab-bar" },
+      { label: "Minimal frame", command: "toggle-frame-chrome" },
       { separator: true },
       { label: "Toggle outline", command: "toggle-outline" },
       { label: "Describe mode", command: "describe-mode" },
@@ -54,27 +58,21 @@ const MENUS: MenuDefinition[] = [
     ],
   },
   {
-    label: "Navigate",
+    label: "Buffers",
     entries: [
       { label: "Dashboard", command: "open-dashboard" },
       { label: "Switch buffer…", command: "switch-to-buffer" },
-      { label: "Other window", command: "other-window" },
-      { label: "Browser back", command: "browser-back" },
-      { separator: true },
-      { label: "Recent files", command: "recent-files" },
-      { label: "Random article", command: "open-random-post" },
-    ],
-  },
-  {
-    label: "Buffer",
-    entries: [
       { label: "List buffers", command: "list-buffers" },
       { label: "Kill this buffer", command: "kill-this-buffer" },
       { separator: true },
+      { label: "Other window", command: "other-window" },
       { label: "Split below", command: "split-window-below" },
       { label: "Split right", command: "split-window-right" },
       { label: "Delete window", command: "delete-window" },
       { label: "Delete other windows", command: "delete-other-windows" },
+      { separator: true },
+      { label: "Recent files", command: "recent-files" },
+      { label: "Random article", command: "open-random-post" },
     ],
   },
   {
@@ -187,17 +185,6 @@ export function MenuBar() {
             )}
           </div>
         ))}
-      </div>
-
-      <div className="menu-bar-right">
-        <button
-          type="button"
-          className="command-chip"
-          onClick={() => runCommand("execute-extended-command")}
-          title="Run any command (M-x or ESC x)"
-        >
-          M-x
-        </button>
       </div>
     </nav>
   );

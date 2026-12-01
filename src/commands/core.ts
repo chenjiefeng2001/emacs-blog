@@ -144,6 +144,56 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   });
 
   registry.register({
+    name: "toggle-title-bar",
+    description: "Show or hide the window title bar",
+    run() {
+      const prefs = preferenceStore.getState();
+      const next = !prefs.titleBarVisible;
+      prefs.setChromeVisible("titleBar", next);
+      workspaceStore.getState().pushMessage(`Title bar ${next ? "shown" : "hidden"}`, "info");
+    },
+  });
+
+  registry.register({
+    name: "toggle-menu-bar",
+    description: "Show or hide the menu bar (C-x C-f still works without it)",
+    run() {
+      const prefs = preferenceStore.getState();
+      const next = !prefs.menuBarVisible;
+      prefs.setChromeVisible("menuBar", next);
+      workspaceStore.getState().pushMessage(`Menu bar ${next ? "shown" : "hidden"}`, "info");
+    },
+  });
+
+  registry.register({
+    name: "toggle-tab-bar",
+    description: "Show or hide the buffer tab line",
+    run() {
+      const prefs = preferenceStore.getState();
+      const next = !prefs.tabLineVisible;
+      prefs.setChromeVisible("tabLine", next);
+      workspaceStore.getState().pushMessage(`Buffer tabs ${next ? "shown" : "hidden"}`, "info");
+    },
+  });
+
+  registry.register({
+    name: "toggle-frame-chrome",
+    description: "Toggle a minimal emacs -nw frame (title and menu bars)",
+    run() {
+      const prefs = preferenceStore.getState();
+      const minimal = !prefs.titleBarVisible && !prefs.menuBarVisible;
+      prefs.setChromeVisible("titleBar", minimal);
+      prefs.setChromeVisible("menuBar", minimal);
+      workspaceStore
+        .getState()
+        .pushMessage(
+          minimal ? "Frame chrome restored" : "Minimal frame: title and menu bars hidden",
+          "success",
+        );
+    },
+  });
+
+  registry.register({
     name: "open-dashboard",
     description: "Open the dashboard",
     run() {

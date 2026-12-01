@@ -1,22 +1,53 @@
-import { useEffect, useRef } from "react";
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
 import { usePreferences } from "@/stores/hooks";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { keymapRows } from "@/features/keymapEditor";
+import {
+  EmacsInteractiveList,
+  type EmacsListRow,
+} from "@/components/emacs/EmacsInteractiveList";
 
-export function KeymapView({ buffer }: { buffer: AppBuffer }) {
+export function KeymapView({
+  buffer,
+  focused,
+}: {
+  buffer: AppBuffer;
+  focused: boolean;
+}) {
   const overrides = usePreferences((state) => state.keymapOverrides);
   const rows = keymapRows(overrides);
   const cursor = Math.min(buffer.cursor ?? 0, Math.max(0, rows.length - 1));
   const selected = rows[cursor];
-  const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    listRef.current
-      ?.querySelector<HTMLElement>("[data-selected='true']")
-      ?.scrollIntoView({ block: "nearest" });
-  }, [cursor, rows.length]);
+  const listRows: EmacsListRow[] = rows.map((row, index) => ({
+    key: row.sequence,
+    className: `keymap-line ${row.unbound ? "is-unbound" : row.customized ? "is-custom" : ""}`,
+    ariaLabel: `${row.sequence} runs ${row.command || "nothing"}`,
+    preview: `${row.sequence} → ${row.command || "(unbound)"}${
+      row.description ? ` — ${row.description}` : ""
+    }`,
+    onActivate: () => {
+      workspaceStore.getState().patchBuffer(buffer.id, { cursor: index });
+      runCommand("rebind-key-at-point");
+    },
+    columns: [
+      { content: row.sequence, width: "12ch", className: "keymap-key" },
+      {
+        content: row.command || "—",
+        width: "30ch",
+        className: "keymap-command",
+      },
+      { content: row.description, className: "keymap-description" },
+      {
+        content: row.unbound ? "unbound" : row.customized ? "custom" : "default",
+        width: "8ch",
+        className: `keymap-state ${
+          row.unbound ? "is-unbound" : row.customized ? "is-custom" : ""
+        }`,
+      },
+    ],
+  }));
 
   return (
     <div className="view keymap-view">
@@ -56,51 +87,27 @@ export function KeymapView({ buffer }: { buffer: AppBuffer }) {
           Add / override binding
         </button>
         <span>
-          New bindings apply immediately and are stored in this browser. M-x cannot
-          be unbound; it is the escape hatch when a binding goes wrong.
+          New bindings apply immediately and are stored in this browser. M-x cannot be unbound;
+          it is the escape hatch when a binding goes wrong.
         </span>
       </div>
 
-      <div className="keymap-list" ref={listRef}>
-        <div className="keymap-row keymap-head">
-          <span>Key</span>
-          <span>Command</span>
-          <span>Description</span>
-          <span>State</span>
-        </div>
-        {rows.map((row, index) => (
-          <button
-            type="button"
-            key={row.sequence}
-            data-selected={index === cursor}
-            className={`keymap-row ${index === cursor ? "is-selected" : ""}`}
-            onClick={() => {
-              workspaceStore.getState().patchBuffer(buffer.id, { cursor: index });
-            }}
-          >
-            <span>
-              <kbd>{row.sequence}</kbd>
-            </span>
-            <span className="keymap-command">{row.command || "—"}</span>
-            <span className="keymap-description">{row.description}</span>
-            <span>
-              {row.unbound ? (
-                <span className="keymap-badge is-unbound">unbound</span>
-              ) : row.customized ? (
-                <span className="keymap-badge is-custom">custom</span>
-              ) : (
-                <span className="keymap-badge">default</span>
-              )}
-            </span>
-          </button>
-        ))}
-      </div>
+      <EmacsInteractiveList
+        rows={listRows}
+        cursor={cursor}
+        focused={focused}
+        ariaLabel="Global key bindings"
+        className="keymap-list"
+        header={[
+          { content: "Key", width: "12ch", className: "keymap-key" },
+          { content: "Command", width: "30ch", className: "keymap-command" },
+          { content: "Description", className: "keymap-description" },
+          { content: "State", width: "8ch" },
+        ]}
+      />
 
       <footer className="view-footer">
-        <span>
-          <kbd>n</kbd>/<kbd>p</kbd> move · <kbd>RET</kbd>/<kbd>r</kbd> rebind ·{" "}
-          <kbd>d</kbd> unbind · <kbd>R</kbd> reset
-        </span>
+        <span>n/p move · RET/r rebind · d unbind · R reset</span>
         <span>Mode-specific bindings remain available in their modes</span>
       </footer>
     </div>

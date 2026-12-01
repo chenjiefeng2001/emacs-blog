@@ -5,6 +5,7 @@ import { displayGraphNodes, graphForBuffer, selectedGraphNode } from "@/features
 import { layoutGraph } from "@/features/graphLayout";
 import { openRoutePath } from "@/runtime/buffer/bufferManager";
 import { workspaceStore } from "@/stores/workspaceStore";
+import { EmacsLine } from "@/components/emacs/EmacsLine";
 
 const PALETTE = [
   "#8fbcbb", "#a3be8c", "#88c0d0", "#ebcb8b", "#b48ead",
@@ -23,7 +24,13 @@ function truncate(text: string, limit = 26): string {
   return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 }
 
-export function GraphView({ buffer }: { buffer: AppBuffer }) {
+export function GraphView({
+  buffer,
+  focused,
+}: {
+  buffer: AppBuffer;
+  focused: boolean;
+}) {
   const data = buffer.graph;
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -163,7 +170,8 @@ export function GraphView({ buffer }: { buffer: AppBuffer }) {
                   onPointerEnter={() => selectNode(node)}
                   role="button"
                   tabIndex={0}
-                  aria-label={`Open ${node.title}`}
+                  aria-label={truncate(node.title)}
+                  aria-description={`Open ${node.title}`}
                 >
                   <circle r={radius} fill={colorForCategory(node.category)} />
                   <text y={radius + 14} textAnchor="middle">
@@ -185,28 +193,47 @@ export function GraphView({ buffer }: { buffer: AppBuffer }) {
             ))}
           </div>
 
-          <div className="graph-node-list" ref={listRef} aria-label="Graph nodes">
+          <div className="graph-node-list emacs-list" ref={listRef} aria-label="Graph nodes">
             {ordered.map((node, index) => (
-              <button
-                type="button"
+              <EmacsLine
                 key={node.id}
-                data-selected={index === cursor}
-                className={`graph-node-row ${index === cursor ? "is-selected" : ""}`}
-                onClick={() => selectNode(node, true)}
-                onPointerEnter={() => selectNode(node)}
-              >
-                <span
-                  className="graph-node-dot"
-                  style={{ background: colorForCategory(node.category) }}
-                />
-                <span className="graph-node-main">
-                  <span className="graph-node-title">{node.title}</span>
-                  <span className="graph-node-meta">
-                    {node.format === "org" ? "Org" : "Markdown"} · {node.category} ·{" "}
-                    {node.degree} link(s)
-                  </span>
-                </span>
-              </button>
+                selected={index === cursor}
+                focused={focused}
+                onActivate={() => selectNode(node, true)}
+                onPreview={() => {
+                  selectNode(node);
+                  workspaceStore
+                    .getState()
+                    .echoTemporary(
+                      `${node.title} · ${node.category} · ${node.degree} link(s)`,
+                      "hint",
+                    );
+                }}
+                ariaLabel={`Open ${node.title}`}
+                columns={[
+                  {
+                    content: (
+                      <span
+                        className="graph-node-dot"
+                        style={{ background: colorForCategory(node.category) }}
+                      />
+                    ),
+                    width: "2ch",
+                  },
+                  { content: node.title, className: "graph-node-title" },
+                  {
+                    content: node.format === "org" ? "ORG" : "MD",
+                    width: "3ch",
+                    className: `graph-node-format is-${node.format ?? "markdown"}`,
+                  },
+                  {
+                    content: `${node.degree} link(s)`,
+                    width: "10ch",
+                    align: "right",
+                    className: "graph-node-meta",
+                  },
+                ]}
+              />
             ))}
           </div>
 

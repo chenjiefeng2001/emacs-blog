@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import { bootstrap } from "./bootstrap";
 import { useGlobalKeymap } from "./useGlobalKeymap";
-import { useWorkspace } from "@/stores/hooks";
+import { usePreferences, useWorkspace } from "@/stores/hooks";
 import { APP } from "./config";
 import { TitleBar } from "@/components/TitleBar";
 import { MenuBar } from "@/components/MenuBar";
 import { BufferLine } from "@/components/BufferLine";
 import { WindowContainer } from "@/components/WindowContainer";
-import { MessageArea } from "@/components/MessageArea";
 import { Minibuffer } from "@/components/Minibuffer";
 import { MobileBar } from "@/components/MobileBar";
 
@@ -47,6 +46,9 @@ function ErrorScreen({ message }: { message: string | null }) {
 export function App() {
   const status = useWorkspace((state) => state.status);
   const error = useWorkspace((state) => state.error);
+  const titleBarVisible = usePreferences((state) => state.titleBarVisible);
+  const menuBarVisible = usePreferences((state) => state.menuBarVisible);
+  const tabLineVisible = usePreferences((state) => state.tabLineVisible);
 
   useEffect(() => {
     void bootstrap();
@@ -56,9 +58,9 @@ export function App() {
 
   return (
     <div className="app-frame">
-      <TitleBar />
-      <MenuBar />
-      <BufferLine />
+      {titleBarVisible && <TitleBar />}
+      {menuBarVisible && <MenuBar />}
+      {tabLineVisible && <BufferLine />}
 
       <main className="window-area">
         {status === "ready" ? (
@@ -71,7 +73,6 @@ export function App() {
       </main>
 
       <MobileBar />
-      <MessageArea />
       <Minibuffer />
     </div>
   );

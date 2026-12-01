@@ -8,6 +8,16 @@ export interface ModeDefinition {
   bindings: KeyBinding[];
 }
 
+/** Emacs point motion shared by every buffer that renders an item list. */
+const LIST_NAV: KeyBinding[] = [
+  { sequence: "j", command: "forward-item", description: "Next item" },
+  { sequence: "k", command: "backward-item", description: "Previous item" },
+  { sequence: "C-n", command: "forward-item", description: "Next item" },
+  { sequence: "C-p", command: "backward-item", description: "Previous item" },
+  { sequence: "M-<", command: "first-item", description: "First item" },
+  { sequence: "M->", command: "last-item", description: "Last item" },
+];
+
 export const MODES: Record<string, ModeDefinition> = {
   dashboard: {
     name: "dashboard",
@@ -15,6 +25,7 @@ export const MODES: Record<string, ModeDefinition> = {
     description:
       "The start page. Move through recent articles with n/p or the arrow keys and open with RET.",
     bindings: [
+      ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next article" },
       { sequence: "p", command: "backward-item", description: "Previous article" },
       { sequence: "RET", command: "open-this-item", description: "Open article" },
@@ -78,6 +89,7 @@ export const MODES: Record<string, ModeDefinition> = {
     description:
       "Aggregated TODO items from every Org note. Local state changes are stored in this browser; Git remains the source of truth.",
     bindings: [
+      ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next task" },
       { sequence: "p", command: "backward-item", description: "Previous task" },
       { sequence: "RET", command: "open-this-item", description: "Open note at task" },
@@ -92,6 +104,7 @@ export const MODES: Record<string, ModeDefinition> = {
     label: "Graph",
     description: "Relationship graph of articles and notes. n/p select, RET opens.",
     bindings: [
+      ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next node" },
       { sequence: "p", command: "backward-item", description: "Previous node" },
       { sequence: "RET", command: "open-this-item", description: "Open selected node" },
@@ -139,6 +152,7 @@ export const MODES: Record<string, ModeDefinition> = {
     label: "Keymap",
     description: "Customize global key bindings. Changes are stored in this browser.",
     bindings: [
+      ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next binding" },
       { sequence: "p", command: "backward-item", description: "Previous binding" },
       { sequence: "RET", command: "rebind-key-at-point", description: "Rebind selected key" },
@@ -154,10 +168,9 @@ export const MODES: Record<string, ModeDefinition> = {
     description:
       "A read-only directory listing with sizes, modification times, sorting, hidden files and path marks.",
     bindings: [
+      ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next entry" },
       { sequence: "p", command: "backward-item", description: "Previous entry" },
-      { sequence: "j", command: "forward-item", description: "Next entry" },
-      { sequence: "k", command: "backward-item", description: "Previous entry" },
       { sequence: "RET", command: "open-this-item", description: "Open entry" },
       { sequence: "o", command: "dired-open-other-window", description: "Open in other window" },
       { sequence: "DEL", command: "directory-up", description: "Parent directory" },
@@ -178,6 +191,7 @@ export const MODES: Record<string, ModeDefinition> = {
     label: "Search",
     description: "Full-text search results. Move with n/p, open with RET.",
     bindings: [
+      ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next result" },
       { sequence: "p", command: "backward-item", description: "Previous result" },
       { sequence: "RET", command: "open-this-item", description: "Open result" },
@@ -189,6 +203,7 @@ export const MODES: Record<string, ModeDefinition> = {
     label: "Listing",
     description: "A generated list: archive, tags, categories, backlinks, bookmarks or history.",
     bindings: [
+      ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next item" },
       { sequence: "p", command: "backward-item", description: "Previous item" },
       { sequence: "RET", command: "open-this-item", description: "Open item" },
@@ -224,6 +239,7 @@ export const MODES: Record<string, ModeDefinition> = {
     label: "Buffer List",
     description: "All open buffers, most recently used first.",
     bindings: [
+      ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next buffer" },
       { sequence: "p", command: "backward-item", description: "Previous buffer" },
       { sequence: "RET", command: "open-this-item", description: "Switch to buffer" },

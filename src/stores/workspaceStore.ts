@@ -23,6 +23,7 @@ const initialMinibuffer: MinibufferState = {
   selectedIndex: 0,
   allowCustom: false,
   hint,
+  hintKind: "info",
 };
 
 const initialWindow: WindowNode = {
@@ -66,7 +67,8 @@ export interface WorkspaceState {
   setFocusedWindow(id: string): void;
   setMinibuffer(patch: Partial<MinibufferState>): void;
   closeMinibuffer(): void;
-  setHint(value: string): void;
+  setHint(value: string, kind?: MessageEntry["kind"]): void;
+  echoTemporary(text: string, kind?: MessageEntry["kind"]): void;
   pushMessage(text: string, kind?: MessageEntry["kind"]): void;
   clearMessages(): void;
   setPrefixKeys(keys: string[]): void;
@@ -143,13 +145,20 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
       minibuffer: {
         ...initialMinibuffer,
         hint: get().minibuffer.hint,
+        hintKind: get().minibuffer.hintKind,
       },
     });
   },
 
-  setHint(value) {
+  setHint(value, kind = "info") {
     hint = value;
-    set({ minibuffer: { ...get().minibuffer, hint: value } });
+    set({ minibuffer: { ...get().minibuffer, hint: value, hintKind: kind } });
+  },
+
+  /** Eldoc-style transient text: shown in the echo area, never logged. */
+  echoTemporary(text, kind = "info") {
+    if (!text) return;
+    set({ minibuffer: { ...get().minibuffer, hint: text, hintKind: kind } });
   },
 
   pushMessage(text, kind = "info") {
@@ -161,7 +170,7 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
       at: Date.now(),
     };
     const messages = [...get().messages, entry].slice(-200);
-    set({ messages, minibuffer: { ...get().minibuffer, hint: text } });
+    set({ messages, minibuffer: { ...get().minibuffer, hint: text, hintKind: kind } });
   },
 
   clearMessages() {
@@ -193,7 +202,7 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
       prefixKeys: [],
       linkHintsActive: false,
       outlineOpen: false,
-      minibuffer: { ...initialMinibuffer, hint: "Workspace reset." },
+      minibuffer: { ...initialMinibuffer, hint: "Workspace reset.", hintKind: "success" },
     });
   },
 }));

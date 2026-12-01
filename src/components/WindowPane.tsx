@@ -72,6 +72,9 @@ export function WindowPane({ window: leaf, focused }: { window: LeafWindow; focu
       aria-label={buffer ? `Window: ${buffer.name}` : "Empty window"}
     >
       <div className="window-pane-body">
+        <div className="window-fringe" aria-hidden="true">
+          <span className="fringe-continuation">┆</span>
+        </div>
         <div
           className="buffer-scroll"
           data-window-scroll={leaf.id}
