@@ -137,16 +137,36 @@ export async function openRouteTarget(target: RouteTarget): Promise<boolean> {
 
   if (path === "/search") {
     const tag = target.search.get("tag");
-    if (tag) {
-      openTagListing(tag);
-      return true;
-    }
     const category = target.search.get("category");
-    if (category) {
-      openCategoryListing(category);
-      return true;
+    const query = target.search.get("q")?.trim() ?? "";
+    const format = target.search.get("type") ?? target.search.get("format");
+    const todoOnly =
+      target.search.get("is") === "todo" || target.search.get("has") === "todo";
+
+    // A bare tag/category link opens the corresponding listing...
+    if (!query && !format && !todoOnly) {
+      if (tag) {
+        openTagListing(tag);
+        return true;
+      }
+      if (category) {
+        openCategoryListing(category);
+        return true;
+      }
     }
-    await runSearch(target.search.get("q") ?? "");
+
+    // ...otherwise deep links may carry filters as separate params
+    // (?q=rust&type=org&is=todo). Fold them back into the query syntax
+    // the search parser understands.
+    const parts: string[] = [];
+    if (query) parts.push(query);
+    if (format === "org" || format === "md" || format === "markdown") {
+      parts.push(`type:${format}`);
+    }
+    if (todoOnly) parts.push("is:todo");
+    if (tag) parts.push(`tag:${tag}`);
+    if (category) parts.push(`category:${category}`);
+    await runSearch(parts.join(" "));
     return true;
   }
 

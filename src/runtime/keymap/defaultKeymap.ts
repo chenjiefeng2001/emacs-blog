@@ -11,6 +11,7 @@ export const defaultKeymap: KeyBinding[] = [
   { sequence: "F1", command: "help-command", description: "Open help" },
 
   { sequence: "C-x C-f", command: "find-file", description: "Find file" },
+  { sequence: "C-x d", command: "list-directory", description: "List directory (Dired)" },
   { sequence: "C-x b", command: "switch-to-buffer", description: "Switch buffer" },
   { sequence: "C-x k", command: "kill-buffer", description: "Kill buffer" },
   { sequence: "C-x C-b", command: "list-buffers", description: "List buffers" },
@@ -28,7 +29,7 @@ export const defaultKeymap: KeyBinding[] = [
   { sequence: "C-x 1", command: "delete-other-windows", description: "Keep only this window" },
 
   { sequence: "C-x r m", command: "add-bookmark", description: "Bookmark this article" },
-  { sequence: "C-x r b", command: "list-bookmarks", description: "Jump to a bookmark" },
+  { sequence: "C-x r b", command: "open-bookmark", description: "Jump to a bookmark" },
   { sequence: "C-x r l", command: "list-bookmarks", description: "List bookmarks" },
 
   { sequence: "C-n", command: "scroll-line-down", description: "Next line" },
@@ -40,6 +41,7 @@ export const defaultKeymap: KeyBinding[] = [
   { sequence: "M-s", command: "search-blog", description: "Search the garden" },
 
   { sequence: "C-h C-h", command: "help-command", description: "Help" },
+  { sequence: "C-h ?", command: "help-command", description: "Help" },
   { sequence: "C-h k", command: "describe-key", description: "Describe key" },
   { sequence: "C-h b", command: "describe-bindings", description: "Describe bindings" },
   { sequence: "C-h m", command: "describe-mode", description: "Describe current mode" },

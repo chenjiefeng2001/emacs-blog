@@ -249,6 +249,9 @@ export function openRoutePath(route: string): string | null {
   if (post) return openPath(post.path);
   const filesystem = getVirtualFilesystem();
   if (filesystem.isDirectory(normalized)) return openPath(normalized);
+  // Attachments have no article route, but their VFS path is still linkable.
+  const node = filesystem.getNode(normalized);
+  if (node?.type === "file") return openPath(node.path);
   return null;
 }
 

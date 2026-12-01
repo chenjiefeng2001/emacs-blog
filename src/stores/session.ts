@@ -1,7 +1,12 @@
 import { z } from "zod";
 import type {
+  GraphBufferData,
+  HelpData,
   LeafWindow,
+  ListingData,
+  SearchData,
   SplitWindow,
+  TodoBufferData,
   WindowNode,
 } from "@/shared/types";
 import {
@@ -43,6 +48,13 @@ export interface BufferSnapshot {
   path?: string;
   route?: string;
   mode?: string;
+  cursor?: number;
+  scratchText?: string;
+  listing?: ListingData;
+  search?: SearchData;
+  help?: HelpData;
+  graph?: GraphBufferData;
+  todo?: TodoBufferData;
 }
 
 export interface SessionSnapshot {
@@ -92,6 +104,13 @@ const bufferSchema = z.object({
   path: z.string().optional(),
   route: z.string().optional(),
   mode: z.string().optional(),
+  cursor: z.number().optional(),
+  scratchText: z.string().optional(),
+  listing: z.unknown().optional(),
+  search: z.unknown().optional(),
+  help: z.unknown().optional(),
+  graph: z.unknown().optional(),
+  todo: z.unknown().optional(),
 });
 
 function sanitizeWindow(value: unknown, depth = 0): WindowNode | null {
@@ -167,7 +186,7 @@ export function loadSessionSnapshot(): SessionSnapshot | null {
       ? parsed.buffers
           .map((entry) => bufferSchema.safeParse(entry))
           .filter((result) => result.success)
-          .map((result) => result.data as BufferSnapshot)
+          .map((result) => result.data as unknown as BufferSnapshot)
           .slice(0, 80)
       : [];
 
@@ -233,6 +252,14 @@ const RESTORABLE_TYPES = new Set([
   "pdf",
   "image",
   "code",
+  "search",
+  "listing",
+  "help",
+  "buffer-list",
+  "scratch",
+  "graph",
+  "todo",
+  "keymap",
 ]);
 
 function serializeBuffers(): BufferSnapshot[] {
@@ -252,6 +279,13 @@ function serializeBuffers(): BufferSnapshot[] {
       path: buffer.path,
       route: buffer.route,
       mode: buffer.mode,
+      cursor: buffer.cursor,
+      scratchText: buffer.scratchText,
+      listing: buffer.listing,
+      search: buffer.search,
+      help: buffer.help,
+      graph: buffer.graph,
+      todo: buffer.todo,
     }));
 }
 

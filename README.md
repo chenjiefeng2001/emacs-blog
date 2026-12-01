@@ -149,6 +149,7 @@ so refresh and direct links work on GitHub Pages.
 | `M-x` or `Esc x` | Execute command |
 | `C-g` | Cancel |
 | `C-x C-f` | Find file |
+| `C-x d` | List directory (Dired) |
 | `C-x b` | Switch buffer |
 | `C-x C-b` | List buffers |
 | `C-x k` | Kill buffer |
@@ -156,9 +157,10 @@ so refresh and direct links work on GitHub Pages.
 | `C-x o` | Other window |
 | `C-x 0 / 1` | Delete window / others |
 | `C-x r m` | Bookmark article |
-| `C-x r b` | Bookmarks |
+| `C-x r b` | Jump to bookmark |
+| `C-x r l` | List bookmarks |
 | `C-x C-s` | Save workspace |
-| `C-h C-h` | Help |
+| `C-h C-h` / `C-h ?` | Help |
 | `C-h k / b / m / a / f` | Describe key/bindings/mode, apropos, describe command |
 | `f` (Markdown/Org) | Follow link by hint |
 | `TAB` (Markdown) | Toggle outline |

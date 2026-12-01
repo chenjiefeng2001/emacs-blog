@@ -13,6 +13,7 @@ import {
 } from "@/runtime/buffer/bufferManager";
 import { openRandomPost } from "@/features/postService";
 import { openRecentFiles } from "@/features/listingService";
+import { splitActiveWindow } from "@/runtime/window/windowManager";
 
 export function registerBufferCommands(registry: CommandRegistry): void {
   registry.register({
@@ -98,18 +99,13 @@ export function registerBufferCommands(registry: CommandRegistry): void {
   registry.register({
     name: "open-file-in-new-window",
     description: "Open a file in a new window (split right)",
-    async run() {
-      const buffers = listBuffers();
-      const candidate = buffers[0];
-      if (candidate) {
-        const state = workspaceStore.getState();
-        state.pushMessage(
-          `Use C-x 3 then C-x b to open ${candidate.name} beside this one.`,
-          "hint",
-        );
-      }
+    args: [{ name: "path", prompt: "Open file in new window: ", kind: "file" }],
+    run(args) {
+      const path = args[0];
+      if (!path) return;
+      splitActiveWindow("row");
+      openPath(path);
     },
-    hidden: true,
   });
 }
 

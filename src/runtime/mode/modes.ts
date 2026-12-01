@@ -29,6 +29,9 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "n", command: "forward-item", description: "Next article" },
       { sequence: "p", command: "backward-item", description: "Previous article" },
       { sequence: "RET", command: "open-this-item", description: "Open article" },
+      { sequence: "a", command: "blog-archive", description: "Browse the archive" },
+      { sequence: "r", command: "recent-files", description: "Reading history" },
+      { sequence: "R", command: "open-random-post", description: "Random article" },
       { sequence: "g", command: "open-dashboard", description: "Refresh dashboard" },
     ],
   },
@@ -37,7 +40,8 @@ export const MODES: Record<string, ModeDefinition> = {
     label: "Markdown",
     description:
       "A read-only rendered article. Scrolling is line- and page-based; links are opened with labelled hints instead of a character cursor.",
-    bindings: [      { sequence: "j", command: "scroll-line-down", description: "Scroll down one line" },
+    bindings: [
+      { sequence: "j", command: "scroll-line-down", description: "Scroll down one line" },
       { sequence: "k", command: "scroll-line-up", description: "Scroll up one line" },
       { sequence: "n", command: "scroll-line-down", description: "Scroll down one line" },
       { sequence: "p", command: "scroll-line-up", description: "Scroll up one line" },

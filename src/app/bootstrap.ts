@@ -6,6 +6,7 @@ import {
 } from "@/runtime/filesystem/filesystem";
 import {
   ensureAssetBuffer,
+  ensureBuffer,
   ensureDashboard,
   ensureDirectoryBuffer,
   ensureFileBuffer,
@@ -30,6 +31,7 @@ import {
   startPersistence,
 } from "@/stores/session";
 import { applyInitialRoute, startUrlSync } from "@/runtime/url/urlSync";
+import type { BufferType } from "@/shared/types";
 import type { SessionSnapshot } from "@/stores/session";
 import { APP } from "./config";
 
@@ -69,6 +71,32 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
         if (descriptor.path && vfs.isDirectory(descriptor.path)) {
           id = ensureDirectoryBuffer(descriptor.path);
         }
+        break;
+      case "search":
+      case "listing":
+      case "help":
+      case "buffer-list":
+      case "scratch":
+      case "graph":
+      case "todo":
+      case "keymap":
+        // Special buffers have no filesystem content of their own; re-create
+        // them from the data captured in the snapshot.
+        id = ensureBuffer({
+          key: descriptor.key,
+          name: descriptor.name,
+          type: descriptor.type as BufferType,
+          path: descriptor.path,
+          route: descriptor.route,
+          mode: descriptor.mode,
+          cursor: descriptor.cursor,
+          scratchText: descriptor.scratchText,
+          listing: descriptor.listing,
+          search: descriptor.search,
+          help: descriptor.help,
+          graph: descriptor.graph,
+          todo: descriptor.todo,
+        });
         break;
       default:
         break;
