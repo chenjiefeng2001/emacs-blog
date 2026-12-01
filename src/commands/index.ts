@@ -7,6 +7,12 @@ import { registerSearchCommands } from "./search";
 import { registerBookmarkCommands } from "./bookmark";
 import { registerHelpCommands } from "./help";
 import { registerMarkdownCommands } from "./markdown";
+import { registerOrgCommands } from "./org";
+import { registerTodoCommands } from "./todo";
+import { registerGraphCommands } from "./graph";
+import { registerMediaCommands } from "./media";
+import { registerDiredCommands } from "./dired";
+import { registerKeymapCommands } from "./keymap";
 
 let installed = false;
 
@@ -22,4 +28,10 @@ export function installCommands(): void {
   registerBookmarkCommands(commandRegistry);
   registerHelpCommands(commandRegistry);
   registerMarkdownCommands(commandRegistry);
+  registerOrgCommands(commandRegistry);
+  registerTodoCommands(commandRegistry);
+  registerGraphCommands(commandRegistry);
+  registerMediaCommands(commandRegistry);
+  registerDiredCommands(commandRegistry);
+  registerKeymapCommands(commandRegistry);
 }

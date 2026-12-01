@@ -1,10 +1,13 @@
 # emacs-blog
 
 An Emacs-inspired personal blog and knowledge environment. It is a **static site**
-that runs entirely in the browser: Markdown lives in Git, content is pre-compiled
-at build time, and the interaction layer is a small Emacs-like runtime
-(buffers, windows, prefix keymaps, named commands, a completing minibuffer and a
-read-only virtual filesystem).
+that runs entirely in the browser: Markdown and Org files live in Git, content is
+pre-compiled at build time, and the interaction layer is a small Emacs-like
+runtime (buffers, windows, prefix keymaps, named commands, a completing
+minibuffer and a read-only virtual filesystem).
+
+V2 adds Org-mode notes with TODO management, a relationship graph, PDF/image/code
+viewers, an enhanced Dired, metadata search filters and customizable key bindings.
 
 No backend. No database. No tracking.
 
@@ -27,9 +30,9 @@ the filesystem, post index, search index, RSS, sitemap and per-route HTML.
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Generate content (with drafts) and start Vite |
-| `npm run build:content` | Compile Markdown, search index, RSS and sitemap |
+| `npm run build:content` | Compile Markdown + Org, TODO/graph/code indices, RSS and sitemap |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest (runtime, tokenizer, path and buffer tests) |
+| `npm test` | Vitest (runtime, keymap, tokenizer, graph, TODO, Dired, search) |
 | `npm run build` | Content + typecheck + Vite build + per-route HTML |
 | `npm run preview` | Preview the production build |
 
@@ -60,6 +63,64 @@ published: true              # required
 - Code blocks are highlighted at build time; math is rendered with KaTeX.
 - Backlinks, reading time, headings/outline, previous/next links and raw source
   copies are generated automatically.
+
+### Org-mode notes
+
+Add `.org` files under `content/` with Org keywords (or optional YAML
+frontmatter):
+
+```org
+#+TITLE: Garden Tasks
+#+DATE: 2026-11-15
+#+CATEGORY: notes
+#+FILETAGS: :org:garden:
+#+PUBLISHED: true
+
+* TODO Build the next version :release:
+DEADLINE: <2026-12-20 Sun>
+* DONE Ship the previous version
+```
+
+- TODO keywords: `TODO NEXT STARTED WAITING SOMEDAY DONE`.
+- Headings, tags, priorities, scheduled/deadline/closed timestamps, code blocks,
+  quotes, lists and `[[file:...]]` / `[[Title]]` links are supported.
+- Clicking a heading folds its section; `TAB` folds the section at the viewport.
+- TODO items are extracted into `todos.json` and the `*TODO*` buffer. Toggling a
+  task stores a **local override** in this browser; Git remains the source of
+  truth. `M-x clear-todo-overrides` discards local changes.
+- Org and Markdown posts share routes, search, backlinks and the graph.
+
+### Attachments
+
+Non-document files under `content/` are copied to `public/generated/files/` and
+appear in Dired/find-file:
+
+- PDF → browser PDF viewer (`M-x open-asset-external` opens a new tab).
+- Images → zoomable image browser (`+`, `-`, `0`, `o`).
+- Text/code → syntax-highlighted code reader with line numbers and soft wrap;
+  code is highlighted at build time and written to `generated/code/`.
+
+## Knowledge tools
+
+| Command | Purpose |
+| --- | --- |
+| `M-x list-todos` | Aggregated TODO list with state filters and local toggles |
+| `M-x open-graph` | Relationship graph of articles and notes |
+| `M-x graph-current-buffer` | Direct neighbourhood of the current note/article |
+| `M-x customize-keymap` | Rebind global keys; overrides persist in localStorage |
+| `M-x search-blog` | Full-text search with metadata filters |
+
+Search filters can be mixed with free text: `tag:linux`, `category:notes`,
+`type:org` / `type:markdown`, `is:todo`. CJK text is indexed with bigrams, so
+Chinese queries work without a dictionary.
+
+Dired is read-only but richer: file type, size and modification date; sort by
+name/date/size; show hidden files; filter; mark entries; copy paths; open marked
+entries as buffers; open an entry in another window.
+
+Keymap overrides are stored per browser and applied before the first key event.
+`M-x` cannot be unbound, because it is the recovery path if another binding goes
+wrong.
 
 ## URL design
 
@@ -99,10 +160,18 @@ so refresh and direct links work on GitHub Pages.
 | `C-x C-s` | Save workspace |
 | `C-h C-h` | Help |
 | `C-h k / b / m / a / f` | Describe key/bindings/mode, apropos, describe command |
-| `f` (Markdown) | Follow link by hint |
+| `f` (Markdown/Org) | Follow link by hint |
 | `TAB` (Markdown) | Toggle outline |
+| `TAB` (Org) | Fold/unfold section |
+| `C-c C-t` (Org) | Toggle TODO at point locally |
+| `t` (TODO buffer) | Toggle selected task locally |
+| `f` (TODO buffer) | Cycle state filter |
+| `s` / `h` / `m` (Dired) | Sort / hidden files / mark |
+| `C` / `O` (Dired) | Copy marked paths / open marked as buffers |
+| `r` / `d` (Keymap) | Rebind / unbind selected binding |
+| `R` (Keymap) | Reset all key bindings |
 | `j` / `k`, `SPC` / `DEL` | Scroll line / page |
-| `n` / `p` | Move in listings, results, directories |
+| `n` / `p` | Move in listings, results, directories, graph, TODO |
 
 `Esc` is a Meta prefix, so `Esc x` always works even where the OS swallows
 `Option`/`Alt`. The keymap reads `event.code` for Meta combinations, which fixes
@@ -111,9 +180,10 @@ macOS Option+letter dead keys. IME composition is ignored.
 ## Architecture
 
 ```
-content/            Markdown + attachments (source of truth)
+content/            Markdown, Org notes and attachments (source of truth)
 scripts/
-  build-content.ts  Markdown → HTML, TOC, backlinks, search index, RSS, sitemap
+  build-content.ts  MD/Org → HTML, TOC, TODO, backlinks, graph, code index,
+                    search index, RSS, sitemap
   postbuild-pages.ts static route HTML + 404 fallback
 src/
   runtime/          Framework-free core: VFS, buffers, windows, commands,
@@ -124,8 +194,9 @@ src/
   features/         Higher-level actions shared by commands and views
   components/       Emacs chrome (title/menu/buffer line, panes, mode line,
                     messages, minibuffer, which-key)
-  views/            Dashboard, Markdown, Dired-like, search, listing, help...
-  shared/           Types, path utilities, CJK-aware tokenizer
+  views/            Dashboard, article/Org reader, Dired, search, listing, help,
+                    TODO, graph, PDF, image, code, keymap editor
+  shared/           Types, path utilities, CJK-aware tokenizer, file classification
   styles/           Themes + layout/typography
 ```
 
@@ -145,6 +216,10 @@ Key decisions:
    MiniSearch index.
 7. **Search is CJK-aware.** ASCII terms are tokenized normally; CJK runs are
    indexed as unigrams + bigrams with the same tokenizer on both sides.
+8. **Org is compiled, not interpreted at runtime.** `uniorg` runs only in the
+   build; the browser receives the same pre-rendered JSON shape as Markdown.
+9. **Local knowledge state never writes to Git.** TODO overrides, key bindings,
+   bookmarks, history and reading positions live in localStorage.
 
 ## Deployment
 

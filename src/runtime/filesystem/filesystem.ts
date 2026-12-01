@@ -46,6 +46,9 @@ export class VirtualFilesystem {
       path: node.path,
       type: node.type,
       extension: node.extension,
+      format: node.format,
+      size: node.size,
+      modified: node.modified,
     }));
   }
 

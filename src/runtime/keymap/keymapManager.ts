@@ -191,14 +191,44 @@ export function mergeBindingLists(global: KeyBinding[], local: KeyBinding[]): Ke
   return [...bySequence.values()];
 }
 
-const globalTrie = buildKeyTrie(defaultKeymap);
+const defaultGlobalBindings: KeyBinding[] = [...defaultKeymap];
+let effectiveGlobalBindings: KeyBinding[] = [...defaultKeymap];
+let globalTrie = buildKeyTrie(effectiveGlobalBindings);
 const modeTrieCache = new Map<string, KeyTrieNode>();
+
+/**
+ * Apply persisted user bindings. A string rebinds the sequence; `null`
+ * unbinds a default. Called after hydration and from the customization UI.
+ */
+export function applyKeymapOverrides(overrides: Record<string, string | null>): void {
+  const normalized = new Map<string, string | null>();
+  for (const [sequence, command] of Object.entries(overrides)) {
+    try {
+      normalized.set(parseKeySequence(sequence).join(" "), command);
+    } catch {
+      // Ignore malformed persisted sequences; they cannot be dispatched anyway.
+    }
+  }
+
+  const base = defaultGlobalBindings.filter((binding) => !normalized.has(binding.sequence));
+  const custom: KeyBinding[] = [...normalized.entries()]
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+    .map(([sequence, command]) => ({
+      sequence,
+      command,
+      description: commandRegistry.get(command)?.description ?? `Custom: ${command}`,
+    }));
+
+  effectiveGlobalBindings = [...base, ...custom];
+  globalTrie = buildKeyTrie(effectiveGlobalBindings);
+  modeTrieCache.clear();
+}
 
 export function combinedTrieForMode(mode: string): KeyTrieNode {
   const cached = modeTrieCache.get(mode);
   if (cached) return cached;
   const definition = getModeDefinition(mode);
-  const trie = buildKeyTrie(mergeBindingLists(defaultKeymap, definition.bindings));
+  const trie = buildKeyTrie(mergeBindingLists(effectiveGlobalBindings, definition.bindings));
   modeTrieCache.set(mode, trie);
   return trie;
 }
@@ -320,8 +350,7 @@ export function prefixSuggestions(): KeySuggestion[] {
 }
 
 export function allBindingsForMode(mode: string): KeyBinding[] {
-  const merged = mergeBindingLists(defaultKeymap, getModeDefinition(mode).bindings);
-  return merged;
+  return mergeBindingLists(effectiveGlobalBindings, getModeDefinition(mode).bindings);
 }
 
 export function modeBindings(mode: string): KeyBinding[] {
@@ -329,11 +358,15 @@ export function modeBindings(mode: string): KeyBinding[] {
 }
 
 export function globalBindings(): KeyBinding[] {
-  return defaultKeymap;
+  return effectiveGlobalBindings;
+}
+
+export function defaultBindings(): KeyBinding[] {
+  return defaultGlobalBindings;
 }
 
 export function bindingForCommand(command: string, mode?: string): string {
-  const merged = mode ? allBindingsForMode(mode) : defaultKeymap;
+  const merged = mode ? allBindingsForMode(mode) : effectiveGlobalBindings;
   return merged.find((binding) => binding.command === command)?.sequence ?? "";
 }
 

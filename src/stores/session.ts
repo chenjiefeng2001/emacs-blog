@@ -28,6 +28,8 @@ export interface PreferenceSnapshot {
   history?: Array<{ path: string; route: string; title: string; at: number }>;
   readingPositions?: Record<string, number>;
   minibufferHistory?: Record<string, string[]>;
+  todoOverrides?: Record<string, string>;
+  keymapOverrides?: Record<string, string | null>;
   restoreSession?: boolean;
 }
 
@@ -71,6 +73,8 @@ const preferenceSchema = z
     history: z.array(historySchema),
     readingPositions: z.record(z.string(), z.number()),
     minibufferHistory: z.record(z.string(), z.array(z.string())),
+    todoOverrides: z.record(z.string(), z.string()),
+    keymapOverrides: z.record(z.string(), z.string().nullable()),
     restoreSession: z.boolean(),
   })
   .partial();
@@ -205,17 +209,33 @@ function serializePreferences(): PreferenceSnapshot {
     history: prefs.history,
     readingPositions: prefs.readingPositions,
     minibufferHistory: prefs.minibufferHistory,
+    todoOverrides: prefs.todoOverrides,
+    keymapOverrides: prefs.keymapOverrides,
     restoreSession: prefs.restoreSession,
   };
 }
 
-const RESTORABLE_TYPES = new Set(["dashboard", "markdown", "directory", "messages"]);
+const RESTORABLE_TYPES = new Set([
+  "dashboard",
+  "markdown",
+  "org",
+  "directory",
+  "messages",
+  "pdf",
+  "image",
+  "code",
+]);
 
 function serializeBuffers(): BufferSnapshot[] {
   const buffers = Object.values(workspaceStore.getState().buffers);
   return buffers
     .filter((buffer) => RESTORABLE_TYPES.has(buffer.type))
-    .filter((buffer) => buffer.type !== "markdown" || Boolean(buffer.path))
+    .filter(
+      (buffer) =>
+        (buffer.type !== "markdown" && buffer.type !== "org" && buffer.type !== "pdf" &&
+          buffer.type !== "image" && buffer.type !== "code") ||
+        Boolean(buffer.path),
+    )
     .map((buffer) => ({
       key: buffer.key,
       name: buffer.name,

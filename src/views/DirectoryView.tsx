@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
-import { filteredEntries } from "@/features/directory";
+import {
+  entryKind,
+  formatBytes,
+  formatModified,
+  visibleDirectoryEntries,
+} from "@/features/directory";
 import {
   openPath,
   patchDirectory,
@@ -11,8 +16,8 @@ export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
   const data = buffer.directory;
   const listRef = useRef<HTMLDivElement>(null);
   const entries = useMemo(
-    () => (data ? filteredEntries(data) : []),
-    [data?.entries, data?.filter],
+    () => (data ? visibleDirectoryEntries(data) : []),
+    [data?.entries, data?.filter, data?.sort, data?.showHidden],
   );
 
   const cursor = Math.min(data?.cursor ?? 0, Math.max(0, entries.length - 1));
@@ -20,15 +25,23 @@ export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
   useEffect(() => {
     const container = listRef.current;
     if (!container) return;
-    const selected = container.querySelector<HTMLElement>("[data-selected='true']");
-    selected?.scrollIntoView({ block: "nearest" });
-  }, [cursor, data?.filter]);
+    container
+      .querySelector<HTMLElement>("[data-selected='true']")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [cursor, data?.filter, data?.sort]);
 
   if (!data) {
     return <div className="view directory-view">Directory buffer has no data.</div>;
   }
 
   const segments = data.path === "/" ? [] : data.path.replace(/^\//, "").split("/");
+
+  const toggleMark = (path: string, index: number) => {
+    const marks = data.marks.includes(path)
+      ? data.marks.filter((mark) => mark !== path)
+      : [...data.marks, path];
+    patchDirectory(buffer.id, { marks, cursor: index });
+  };
 
   return (
     <div className="view directory-view">
@@ -55,6 +68,12 @@ export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
           </button>
           <button type="button" onClick={() => runCommand("refresh-directory")}>
             Refresh
+          </button>
+          <button type="button" onClick={() => runCommand("cycle-directory-sort")}>
+            Sort: {data.sort}
+          </button>
+          <button type="button" onClick={() => runCommand("toggle-directory-hidden")}>
+            {data.showHidden ? "Hide dotfiles" : "Show hidden"}
           </button>
           <button type="button" onClick={() => runCommand("filter-directory")}>
             Filter /
@@ -85,25 +104,56 @@ export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
             }
           }}
         />
+        {data.marks.length > 0 && (
+          <span className="directory-marks">{data.marks.length} marked</span>
+        )}
       </div>
 
       <div className="directory-list" ref={listRef} aria-label="Directory entries">
-        {entries.map((entry, index) => (
-          <button
-            type="button"
-            aria-current={index === cursor ? "true" : undefined}
-            data-selected={index === cursor}
-            className={`directory-entry ${index === cursor ? "is-selected" : ""} ${
-              entry.type === "directory" ? "is-dir" : "is-file"
-            }`}
-            key={entry.path}
-            onClick={() => openPath(entry.path)}
-          >
-            <span className="directory-kind">{entry.type === "directory" ? "[DIR]" : "[MD]"}</span>
-            <span className="directory-name">{entry.name}</span>
-            <span className="directory-path">{entry.path}</span>
-          </button>
-        ))}
+        <div className="directory-row directory-head">
+          <span />
+          <span>Type</span>
+          <span>Name</span>
+          <span>Size</span>
+          <span>Modified</span>
+        </div>
+
+        {entries.map((entry, index) => {
+          const marked = data.marks.includes(entry.path);
+          return (
+            <div
+              key={entry.path}
+              data-selected={index === cursor}
+              className={`directory-entry ${index === cursor ? "is-selected" : ""} ${
+                entry.type === "directory" ? "is-dir" : "is-file"
+              } ${marked ? "is-marked" : ""}`}
+              onMouseDown={() => patchDirectory(buffer.id, { cursor: index })}
+            >
+              <button
+                type="button"
+                className={`directory-mark ${marked ? "is-marked" : ""}`}
+                aria-label={`${marked ? "Unmark" : "Mark"} ${entry.name}`}
+                onClick={() => toggleMark(entry.path, index)}
+              >
+                {marked ? "■" : "□"}
+              </button>
+              <button
+                type="button"
+                className="directory-open"
+                onClick={() => openPath(entry.path)}
+              >
+                <span className="directory-kind">{entryKind(entry)}</span>
+                <span className="directory-name">
+                  {entry.name}
+                  {entry.type === "directory" ? "/" : ""}
+                </span>
+                <span className="directory-size">{formatBytes(entry.size)}</span>
+                <span className="directory-modified">{formatModified(entry.modified)}</span>
+              </button>
+            </div>
+          );
+        })}
+
         {entries.length === 0 && (
           <div className="empty-state">
             {data.filter ? `No entries matching “${data.filter}”.` : "Empty directory."}
@@ -114,10 +164,12 @@ export function DirectoryView({ buffer }: { buffer: AppBuffer }) {
       <footer className="view-footer">
         <span>
           {entries.length} entr{entries.length === 1 ? "y" : "ies"}
-          {data.filter ? ` (filtered from ${data.entries.length})` : ""}
+          {data.filter ? ` (filtered from ${data.entries.length})` : ""} · sort {data.sort}
+          {data.showHidden ? " · hidden visible" : ""}
         </span>
         <span>
-          <kbd>RET</kbd> open · <kbd>DEL</kbd> parent · <kbd>/</kbd> filter · <kbd>q</kbd> close
+          <kbd>RET</kbd> open · <kbd>o</kbd> other window · <kbd>s</kbd> sort ·{" "}
+          <kbd>m</kbd> mark · <kbd>C</kbd> copy marked
         </span>
       </footer>
     </div>

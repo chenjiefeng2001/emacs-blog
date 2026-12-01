@@ -1,4 +1,5 @@
 import { searchPosts, searchWithinPost } from "@/content/contentLoader";
+import { hasFilters, parseSearchQuery } from "@/features/searchQuery";
 import type { CompiledPost, SearchData, SearchHit, SearchKind } from "@/shared/types";
 import { workspaceStore } from "@/stores/workspaceStore";
 import {
@@ -54,11 +55,16 @@ export async function runSearch(query: string, kind: SearchKind = "fulltext"): P
     hits: existingHits,
     cursor: 0,
   };
-  loadingData(id, data, Boolean(trimmed));
+  const parsed = parseSearchQuery(trimmed);
+  const shouldSearch = Boolean(parsed.text || hasFilters(parsed.filters));
+  loadingData(id, data, shouldSearch);
   showBuffer(id);
 
-  if (!trimmed) {
-    state.pushMessage("Search: type a query and press RET", "hint");
+  if (!shouldSearch) {
+    state.pushMessage(
+      "Search: type a query or filter (tag:, category:, type:org, is:todo)",
+      "hint",
+    );
     return id;
   }
 
@@ -93,9 +99,11 @@ export async function rerunSearch(bufferId: string, query: string): Promise<void
   const buffer = state.buffers[bufferId];
   if (!buffer?.search) return;
   const trimmed = query.trim();
-  state.patchBuffer(bufferId, { loading: Boolean(trimmed) });
+  const parsed = parseSearchQuery(trimmed);
+  const shouldSearch = Boolean(parsed.text || hasFilters(parsed.filters));
+  state.patchBuffer(bufferId, { loading: shouldSearch });
   patchSearch(bufferId, { query: trimmed, cursor: 0 });
-  if (!trimmed) {
+  if (!shouldSearch) {
     state.patchBuffer(bufferId, { loading: false });
     return;
   }

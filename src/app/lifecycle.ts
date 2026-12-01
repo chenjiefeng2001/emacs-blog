@@ -9,6 +9,7 @@ import {
   ensureMessages,
 } from "@/runtime/buffer/bufferManager";
 import { setSingleWindow } from "@/runtime/window/windowManager";
+import { applyKeymapOverrides } from "@/runtime/keymap/keymapManager";
 
 /**
  * Reset the in-memory workspace and persisted session. Used by M-x
@@ -17,6 +18,7 @@ import { setSingleWindow } from "@/runtime/window/windowManager";
 export function resetWorkspace(): void {
   clearStoredSession();
   preferenceStore.getState().reset();
+  applyKeymapOverrides({});
   workspaceStore.getState().resetRuntime();
   applyThemeDocument();
   const dashboard = ensureDashboard();

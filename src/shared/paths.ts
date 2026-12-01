@@ -45,14 +45,20 @@ export function resolveVfsPath(base: string, relative: string): string {
   return normalizeVfsPath(`${baseDir}/${trimmed}`);
 }
 
-/** "/blog/2026/hello.md" -> "/blog/2026/hello" */
+/** "/blog/2026/hello.md" -> "/blog/2026/hello" (same for .mdx/.org) */
 export function routeFromContentPath(path: string): string {
   const normalized = normalizeVfsPath(path);
   if (normalized === "/") return "/";
-  if (normalized === "/README.md") return "/readme";
-  if (/\/README\.md$/i.test(normalized)) return normalized.slice(0, -"/README.md".length) || "/";
-  if (normalized.endsWith("/index.md")) return normalized.slice(0, -"/index.md".length) || "/";
-  if (/\.md$/i.test(normalized)) return normalized.slice(0, -3);
+  if (/^\/README\.(mdx?|org)$/i.test(normalized)) return "/readme";
+  if (/\/README\.(mdx?|org)$/i.test(normalized)) {
+    return normalized.replace(/\/README\.(mdx?|org)$/i, "") || "/";
+  }
+  if (/\/index\.(mdx?|org)$/i.test(normalized)) {
+    return normalized.replace(/\/index\.(mdx?|org)$/i, "") || "/";
+  }
+  if (/\.(mdx?|org)$/i.test(normalized)) {
+    return normalized.replace(/\.(mdx?|org)$/i, "");
+  }
   return normalized;
 }
 

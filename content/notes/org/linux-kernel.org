@@ -1,0 +1,24 @@
+#+TITLE: Linux Kernel Notes (Org)
+#+DATE: 2026-12-02
+#+DESCRIPTION: An Org-mode mirror of the kernel notes, used to test Org headings, TODO keywords and backlinks across formats.
+#+CATEGORY: notes
+#+FILETAGS: :linux:org:
+#+PUBLISHED: true
+
+* Boot flow
+
+Firmware loads the bootloader, which loads the kernel and initramfs. See the
+longer [[file:../../blog/2025/linux-kernel.md][Markdown version]] for the C snippets.
+
+* TODO Compare schedulers
+
+- CFS: red-black tree on vruntime
+- EEVDF: eligibility-based picking
+- Real-time classes always preempt
+
+* DONE Read the scheduler documentation
+
+* Linking back
+
+The [[file:../../blog/2025/os-fundamentals.md][OS fundamentals]] article explains the
+virtual memory side. [[Garden Tasks]] collects the larger V2 plan.

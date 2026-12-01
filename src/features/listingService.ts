@@ -18,7 +18,9 @@ function postItem(post: PostMeta): ListingItem {
   return {
     label: post.title,
     description: post.description,
-    meta: `${post.date} · ${post.category}${post.tags.length ? ` · ${post.tags.join(", ")}` : ""}`,
+    meta: `${post.date} · ${post.format === "org" ? "Org" : "MD"} · ${post.category}${
+      post.tags.length ? ` · ${post.tags.join(", ")}` : ""
+    }`,
     route: post.route,
     path: post.path,
   };

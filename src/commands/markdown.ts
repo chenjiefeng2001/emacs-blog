@@ -8,7 +8,7 @@ import { absoluteUrlFor } from "@/runtime/url/urlSync";
 
 function currentMarkdown() {
   const buffer = getCurrentBuffer();
-  if (!buffer || buffer.type !== "markdown") {
+  if (!buffer || (buffer.type !== "markdown" && buffer.type !== "org")) {
     workspaceStore.getState().pushMessage("This command needs an open article", "hint");
     return null;
   }

@@ -4,6 +4,7 @@ import { APP } from "@/app/config";
 import { runCommand } from "@/app/runCommand";
 import { recentPosts, tagCounts } from "@/content/selectors";
 import { openPath } from "@/runtime/buffer/bufferManager";
+import { todoCounts } from "@/features/todos";
 import { useWorkspace } from "@/stores/hooks";
 
 const KEY_HELP = [
@@ -13,14 +14,20 @@ const KEY_HELP = [
   { keys: "M-x", label: "Execute command", command: "execute-extended-command" },
   { keys: "C-h C-h", label: "Help", command: "help-command" },
   { keys: "M-s", label: "Search the garden", command: "search-blog" },
+  { keys: "M-x list-todos", label: "Org TODO list", command: "list-todos" },
+  { keys: "M-x open-graph", label: "Relationship graph", command: "open-graph" },
+  { keys: "M-x customize-keymap", label: "Customize keys", command: "customize-keymap" },
 ];
 
 export function DashboardView({ buffer }: { buffer: AppBuffer }) {
   const posts = useWorkspace((state) => state.posts);
   const build = useWorkspace((state) => state.build);
+  const todos = useWorkspace((state) => state.todos);
   const recent = recentPosts(posts, 8);
   const cursor = Math.min(buffer.cursor ?? 0, Math.max(0, recent.length - 1));
   const tags = tagCounts(posts).slice(0, 12);
+  const counts = todoCounts(todos);
+  const openTodoCount = (counts.all ?? 0) - (counts.DONE ?? 0);
   const listRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -76,7 +83,13 @@ export function DashboardView({ buffer }: { buffer: AppBuffer }) {
                 >
                   <span className="article-date">{post.date}</span>
                   <span className="article-main">
-                    <span className="article-title">{post.title}</span>
+                    <span className="article-title">
+                      {post.title}
+                      {post.format === "org" && <span className="format-badge format-org">ORG</span>}
+                      {post.openTodoCount ? (
+                        <span className="todo-badge">{post.openTodoCount} TODO</span>
+                      ) : null}
+                    </span>
                     <span className="article-description">{post.description}</span>
                     <span className="article-meta">
                       {post.category} · {post.readingTime} min ·{" "}
@@ -130,6 +143,35 @@ export function DashboardView({ buffer }: { buffer: AppBuffer }) {
 
           <section className="dash-card">
             <header className="dash-card-header">
+              <h2>Knowledge tools</h2>
+            </header>
+            <div className="quick-links">
+              <button type="button" onClick={() => runCommand("list-todos")}>
+                TODO ({openTodoCount})
+              </button>
+              <button type="button" onClick={() => runCommand("open-graph")}>
+                Graph
+              </button>
+              <button type="button" onClick={() => runCommand("customize-keymap")}>
+                Keymap
+              </button>
+              <button type="button" onClick={() => openPath("/resources/sample-paper.pdf")}>
+                PDF sample
+              </button>
+              <button
+                type="button"
+                onClick={() => openPath("/resources/snippets/min-heap.ts")}
+              >
+                Code sample
+              </button>
+              <button type="button" onClick={() => openPath("/notes/org/garden.org")}>
+                Org note
+              </button>
+            </div>
+          </section>
+
+          <section className="dash-card">
+            <header className="dash-card-header">
               <h2>Tags</h2>
             </header>
             <div className="tag-cloud">
@@ -154,6 +196,18 @@ export function DashboardView({ buffer }: { buffer: AppBuffer }) {
               <div>
                 <dt>Articles</dt>
                 <dd>{build?.posts ?? posts.length}</dd>
+              </div>
+              <div>
+                <dt>Org notes</dt>
+                <dd>{build?.orgPosts ?? posts.filter((post) => post.format === "org").length}</dd>
+              </div>
+              <div>
+                <dt>Open TODOs</dt>
+                <dd>{openTodoCount}</dd>
+              </div>
+              <div>
+                <dt>Graph edges</dt>
+                <dd>{build?.graphEdges ?? "—"}</dd>
               </div>
               <div>
                 <dt>Drafts</dt>

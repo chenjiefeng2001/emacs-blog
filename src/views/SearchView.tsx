@@ -4,6 +4,13 @@ import { runCommand } from "@/app/runCommand";
 import { openPath } from "@/runtime/buffer/bufferManager";
 import { rerunSearch } from "@/features/searchService";
 
+const QUICK_QUERIES = [
+  { label: "Org notes", query: "type:org" },
+  { label: "Open TODOs", query: "is:todo" },
+  { label: "Notes", query: "category:notes" },
+  { label: "Projects", query: "category:projects" },
+];
+
 export function SearchView({ buffer }: { buffer: AppBuffer }) {
   const data = buffer.search;
   const [query, setQuery] = useState(data?.query ?? "");
@@ -32,6 +39,11 @@ export function SearchView({ buffer }: { buffer: AppBuffer }) {
 
   const hits = data.hits;
 
+  const runQuick = (next: string) => {
+    setQuery(next);
+    void rerunSearch(buffer.id, next);
+  };
+
   return (
     <div className="view search-view">
       <header className="view-header search-header">
@@ -40,24 +52,38 @@ export function SearchView({ buffer }: { buffer: AppBuffer }) {
           <p className="view-subtitle">
             {data.query
               ? `${hits.length} result${hits.length === 1 ? "" : "s"} for “${data.query}”`
-              : "Type a query, then press RET. Chinese is indexed with bigrams; English uses prefixes."}
+              : "Search articles, notes and metadata. Filters: tag:, category:, type:org, is:todo."}
           </p>
         </div>
         <div className="view-actions">
           <button type="button" onClick={() => runCommand("search-blog")}>
             New search
           </button>
+          <button type="button" onClick={() => runCommand("list-todos")}>
+            TODO
+          </button>
           <button type="button" onClick={() => runCommand("blog-tags")}>
             Tags
-          </button>
-          <button type="button" onClick={() => runCommand("blog-archive")}>
-            Archive
           </button>
           <button type="button" onClick={() => runCommand("kill-this-buffer")}>
             Close
           </button>
         </div>
       </header>
+
+      <div className="search-quick">
+        <span>Quick:</span>
+        {QUICK_QUERIES.map((entry) => (
+          <button
+            type="button"
+            key={entry.query}
+            className="search-quick-chip"
+            onClick={() => runQuick(entry.query)}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
 
       <form
         className="search-form"
@@ -70,7 +96,7 @@ export function SearchView({ buffer }: { buffer: AppBuffer }) {
         <input
           ref={inputRef}
           value={query}
-          placeholder="operating system, 调度, buffer…"
+          placeholder="kernel, 调度, tag:linux, type:org, is:todo…"
           spellCheck={false}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -99,7 +125,15 @@ export function SearchView({ buffer }: { buffer: AppBuffer }) {
             >
               <span className="search-hit-index">{String(index + 1).padStart(2, "0")}</span>
               <span className="search-hit-main">
-                <span className="search-hit-title">{hit.title}</span>
+                <span className="search-hit-title">
+                  {hit.title}
+                  <span className={`format-badge format-${hit.format ?? "markdown"}`}>
+                    {hit.format === "org" ? "ORG" : "MD"}
+                  </span>
+                  {hit.openTodoCount ? (
+                    <span className="todo-badge">{hit.openTodoCount} TODO</span>
+                  ) : null}
+                </span>
                 <span className="search-hit-path">{hit.route || hit.path}</span>
                 {hit.description && <span className="search-hit-desc">{hit.description}</span>}
                 {hit.tags && hit.tags.length > 0 && (

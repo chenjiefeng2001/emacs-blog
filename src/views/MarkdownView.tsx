@@ -5,8 +5,10 @@ import { runCommand } from "@/app/runCommand";
 import { ensurePostForBuffer } from "@/features/postService";
 import { openPath, openRoutePath } from "@/runtime/buffer/bufferManager";
 import { scrollContainer } from "@/runtime/window/scrolling";
+import { syncOrgTodoOverrides, toggleOrgFold } from "@/features/org";
+import { toggleTodoOverride } from "@/features/todos";
 import { workspaceStore } from "@/stores/workspaceStore";
-import { useWorkspace } from "@/stores/hooks";
+import { usePreferences, useWorkspace } from "@/stores/hooks";
 
 interface LinkHintBadge {
   key: string;
@@ -14,6 +16,7 @@ interface LinkHintBadge {
   left: number;
   href: string;
   route?: string;
+  asset?: string;
   external: boolean;
 }
 
@@ -47,6 +50,17 @@ export function MarkdownView({
   const [progress, setProgress] = useState(0);
   const linkHintsActive = useWorkspace((state) => state.linkHintsActive);
   const outlineOpen = useWorkspace((state) => state.outlineOpen);
+  const todoOverrides = usePreferences((state) => state.todoOverrides);
+  const isOrg = post?.format === "org";
+  const localTodoCount = post?.todos
+    ? post.todos.filter((todo) => todoOverrides[todo.id]).length
+    : 0;
+
+  // Reflect local TODO overrides in the static Org HTML.
+  useEffect(() => {
+    if (!isOrg || !post) return;
+    syncOrgTodoOverrides(articleRef.current, post.todos ?? [], todoOverrides);
+  }, [isOrg, post, todoOverrides]);
 
   useEffect(() => {
     if (buffer.post || buffer.loading || buffer.error) return;
@@ -87,7 +101,7 @@ export function MarkdownView({
 
     const anchors = [
       ...article.querySelectorAll<HTMLAnchorElement>(
-        "a[data-internal-route], a[href^='http'], a[href^='#']",
+        "a[data-internal-route], a[data-asset-path], a[href^='http'], a[href^='#']",
       ),
     ];
 
@@ -119,6 +133,7 @@ export function MarkdownView({
         left: Math.max(4, rect.left + 2),
         href,
         route: anchor.dataset.internalRoute,
+        asset: anchor.dataset.assetPath,
         external: /^https?:/i.test(href),
       };
     });
@@ -137,6 +152,10 @@ export function MarkdownView({
         openRoutePath(badge.route);
         const hashIndex = badge.href.indexOf("#");
         if (hashIndex >= 0) window.location.hash = badge.href.slice(hashIndex);
+        return;
+      }
+      if (badge.asset) {
+        openPath(badge.asset);
         return;
       }
       if (badge.external) {
@@ -205,8 +224,29 @@ export function MarkdownView({
   const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     const anchor = target.closest("a");
+
+    if (isOrg) {
+      const heading = target.closest<HTMLElement>("h1, h2, h3, h4, h5, h6");
+      if (heading && target.closest(".todo-keyword")) {
+        event.preventDefault();
+        const todoId = heading.dataset.todoId;
+        const todo = post?.todos?.find((entry) => entry.id === todoId);
+        if (todo) {
+          const next = toggleTodoOverride(todo);
+          workspaceStore.getState().pushMessage(`${todo.title} → ${next} (local)`, "success");
+        }
+        return;
+      }
+      if (heading && !anchor) {
+        event.preventDefault();
+        toggleOrgFold(heading);
+        return;
+      }
+    }
+
     if (!anchor) return;
     const route = anchor.getAttribute("data-internal-route");
+    const asset = anchor.getAttribute("data-asset-path");
     const href = anchor.getAttribute("href") ?? "";
 
     if (route) {
@@ -214,6 +254,12 @@ export function MarkdownView({
       openRoutePath(route);
       const hashIndex = href.indexOf("#");
       if (hashIndex >= 0) window.location.hash = href.slice(hashIndex);
+      return;
+    }
+
+    if (asset) {
+      event.preventDefault();
+      openPath(asset);
       return;
     }
 
@@ -292,6 +338,19 @@ export function MarkdownView({
         <button type="button" className="toolbar-button" onClick={() => runCommand("toggle-outline")}>
           Outline
         </button>
+        {isOrg && (
+          <>
+            <button type="button" className="toolbar-button" onClick={() => runCommand("org-toggle-fold")}>
+              Fold
+            </button>
+            <button type="button" className="toolbar-button" onClick={() => runCommand("org-toggle-todo")}>
+              TODO
+            </button>
+            <button type="button" className="toolbar-button" onClick={() => runCommand("list-todos")}>
+              Tasks
+            </button>
+          </>
+        )}
         <button type="button" className="toolbar-button" onClick={() => runCommand("backlinks")}>
           Backlinks {post.backlinks.length > 0 && `(${post.backlinks.length})`}
         </button>
@@ -301,13 +360,17 @@ export function MarkdownView({
         <button type="button" className="toolbar-button" onClick={() => runCommand("markdown-copy-link")}>
           Copy link
         </button>
+        {isOrg && localTodoCount > 0 && (
+          <span className="toolbar-note">{localTodoCount} local TODO override(s)</span>
+        )}
       </div>
 
       <div className="markdown-article" ref={articleRef} onClick={onClick}>
         <header className="article-header">
           <div className="article-kicker">
-            {post.category} · {post.date}
+            {isOrg ? "Org" : "Markdown"} · {post.category} · {post.date}
             {post.updated && post.updated !== post.date ? ` · updated ${post.updated}` : ""}
+            {isOrg && post.openTodoCount ? ` · ${post.openTodoCount} open task(s)` : ""}
           </div>
           <h1 className="article-title">{post.title}</h1>
           {post.description && <p className="article-description">{post.description}</p>}
@@ -329,7 +392,7 @@ export function MarkdownView({
         </header>
 
         <div
-          className="markdown-body"
+          className={`markdown-body ${isOrg ? "org-body" : ""}`}
           dangerouslySetInnerHTML={{ __html: post.html }}
         />
       </div>
@@ -370,7 +433,8 @@ export function MarkdownView({
         )}
 
         <p className="article-colophon">
-          Source: <code>{post.path}</code> · Edit the Markdown in Git; the site rebuilds on push.
+          Source: <code>{post.path}</code> · Edit the {isOrg ? "Org" : "Markdown"} source in Git;
+          the site rebuilds on push.
         </p>
       </footer>
 
@@ -392,6 +456,11 @@ export function MarkdownView({
                 style={{ paddingLeft: `${(heading.depth - 1) * 10 + 10}px` }}
                 onClick={() => scrollToHeading(heading.id)}
               >
+                {heading.state && (
+                  <span className={`outline-state state-${heading.state.toLowerCase()}`}>
+                    {heading.state}
+                  </span>
+                )}
                 {heading.text}
               </button>
             ))}

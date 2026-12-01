@@ -64,6 +64,10 @@ export const SEARCH_STORE_FIELDS = [
   "date",
   "tags",
   "description",
+  "category",
+  "format",
+  "todoCount",
+  "openTodoCount",
 ] as const;
 
 export const SEARCH_OPTIONS = {

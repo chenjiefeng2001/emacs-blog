@@ -3,9 +3,11 @@ import type {
   AppBuffer,
   BuildInfo,
   FileNode,
+  GraphData,
   MessageEntry,
   MinibufferState,
   PostMeta,
+  TodoItem,
   WindowNode,
 } from "@/shared/types";
 
@@ -36,6 +38,8 @@ export interface WorkspaceState {
   filesystem: FileNode | null;
   posts: PostMeta[];
   build: BuildInfo | null;
+  todos: TodoItem[];
+  graph: GraphData | null;
   buffers: Record<string, AppBuffer>;
   windows: WindowNode;
   focusedWindowId: string;
@@ -47,7 +51,13 @@ export interface WorkspaceState {
   booted: boolean;
 
   setStatus(status: WorkspaceState["status"], error?: string | null): void;
-  setContent(filesystem: FileNode, posts: PostMeta[], build: BuildInfo | null): void;
+  setContent(
+    filesystem: FileNode,
+    posts: PostMeta[],
+    build: BuildInfo | null,
+    todos?: TodoItem[],
+    graph?: GraphData | null,
+  ): void;
   upsertBuffer(buffer: AppBuffer): void;
   patchBuffer(id: string, patch: Partial<AppBuffer>): void;
   removeBuffer(id: string): void;
@@ -72,6 +82,8 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
   filesystem: null,
   posts: [],
   build: null,
+  todos: [],
+  graph: null,
   buffers: {},
   windows: initialWindow,
   focusedWindowId: "win-1",
@@ -86,8 +98,8 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
     set({ status, error });
   },
 
-  setContent(filesystem, posts, build) {
-    set({ filesystem, posts, build });
+  setContent(filesystem, posts, build, todos = [], graph = null) {
+    set({ filesystem, posts, build, todos, graph });
   },
 
   upsertBuffer(buffer) {

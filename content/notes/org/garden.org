@@ -1,0 +1,77 @@
+#+TITLE: Garden Tasks
+#+DATE: 2026-11-15
+#+UPDATED: 2026-11-30
+#+DESCRIPTION: Org-mode notes with TODO states, tags, deadlines, folding and links into the rest of the garden.
+#+CATEGORY: notes
+#+FILETAGS: :org:garden:
+#+PUBLISHED: true
+
+#+begin_quote
+These notes are written in Org syntax. TODO states are extracted at build time,
+and you can toggle them locally in this browser without touching the Git source.
+#+end_quote
+
+* TODO Build the second version of the garden :v2:release:
+DEADLINE: <2026-12-20 Sun>
+:PROPERTIES:
+:CUSTOM_ID: v2
+:END:
+
+The V2 milestone adds Org notes, TODO management, a relationship graph, PDF,
+image and code readers, a richer Dired and customizable key bindings.
+
+** TODO Write tests for the Org reader :tests:
+:LOGBOOK:
+- State "TODO" from "" [2026-11-20 Fri 09:10]
+:END:
+
+Cover headings, TODO extraction, tags and link resolution.
+
+** NEXT Add the relationship graph :graph:
+The graph should show direct links between articles and notes.
+
+** DONE Ship the first Org note
+CLOSED: [2026-11-28 Sat 17:40]
+
+The first note is rendered by the build pipeline.
+
+* TODO Read [[file:../../resources/reading-list.md][the reading list]] :reading:
+SCHEDULED: <2026-12-01 Mon>
+
+Pick two papers and write a short summary. Related reading:
+[[file:linux-kernel.org][Linux kernel notes]] (the Org version).
+
+* DONE Try the new viewers :tools:
+
+- [X] PDF reader
+- [X] Image browser
+- [X] Code reader
+
+* Code example
+
+#+begin_src rust
+fn schedule(tasks: &mut Vec<Task>) -> Option<Task> {
+    tasks.sort_by_key(|task| task.priority);
+    tasks.pop()
+}
+#+end_src
+
+* Notes on timestamps
+
+An active timestamp like <2026-12-01 Tue> and an inactive one like
+[2026-11-20 Fri] both round-trip through the pipeline.
+
+* Media
+
+[[file:../../blog/2026/assets/window-tree.svg]]
+
+The diagram above is an image attachment. The [[file:../../resources/sample-paper.pdf][sample PDF]]
+opens in the PDF viewer.
+
+* Links
+
+- [[file:../../blog/2026/hello-world.md][Hello World]]
+- [[file:../computer-science/scheduling.md][Process Scheduling]]
+- [[file:../../projects/project-a/index.md][Project A]]
+- [[Garden Tasks]] (a fuzzy link back to this file)
+- https://orgmode.org

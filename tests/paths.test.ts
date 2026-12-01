@@ -30,6 +30,8 @@ describe("path utilities", () => {
 
   it("maps content paths to routes", () => {
     expect(routeFromContentPath("/blog/2026/hello.md")).toBe("/blog/2026/hello");
+    expect(routeFromContentPath("/notes/org/garden.org")).toBe("/notes/org/garden");
+    expect(routeFromContentPath("/blog/2026/hello.mdx")).toBe("/blog/2026/hello");
     expect(routeFromContentPath("/README.md")).toBe("/readme");
     expect(routeFromContentPath("/projects/project-a/index.md")).toBe("/projects/project-a");
     expect(routeFromContentPath("/projects/project-a/README.md")).toBe("/projects/project-a");

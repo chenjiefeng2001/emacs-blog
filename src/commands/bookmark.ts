@@ -11,11 +11,11 @@ export function registerBookmarkCommands(registry: CommandRegistry): void {
     description: "Bookmark the current article",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer || buffer.type !== "markdown" || !buffer.path || !buffer.route) {
+      if (!buffer || (buffer.type !== "markdown" && buffer.type !== "org") || !buffer.path || !buffer.route) {
         workspaceStore.getState().pushMessage("Open an article before bookmarking", "hint");
         return;
       }
-      const name = buffer.post?.title ?? buffer.name.replace(/\.md$/, "");
+      const name = buffer.post?.title ?? buffer.name.replace(/\.(md|org)$/, "");
       preferenceStore.getState().addBookmark({
         id: `bm-${Date.now()}`,
         name,
@@ -76,7 +76,7 @@ export function registerBookmarkCommands(registry: CommandRegistry): void {
     description: "Show articles that link to the current article",
     async run() {
       const buffer = getCurrentBuffer();
-      if (!buffer || buffer.type !== "markdown") {
+      if (!buffer || (buffer.type !== "markdown" && buffer.type !== "org")) {
         workspaceStore.getState().pushMessage("Open an article to see backlinks", "hint");
         return;
       }

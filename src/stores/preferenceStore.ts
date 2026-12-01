@@ -14,6 +14,8 @@ export interface PreferenceState {
   history: HistoryEntry[];
   readingPositions: Record<string, number>;
   minibufferHistory: Record<string, string[]>;
+  todoOverrides: Record<string, string>;
+  keymapOverrides: Record<string, string | null>;
   restoreSession: boolean;
   hydrated: boolean;
 
@@ -27,6 +29,11 @@ export interface PreferenceState {
   clearHistory(): void;
   setReadingPosition(path: string, scrollTop: number): void;
   pushMinibufferHistory(key: string, value: string): void;
+  setTodoOverride(todoId: string, state: string): void;
+  removeTodoOverride(todoId: string): void;
+  clearTodoOverrides(): void;
+  setKeyOverride(sequence: string, command: string | null): void;
+  resetKeymap(): void;
   setRestoreSession(value: boolean): void;
   hydrate(snapshot: Partial<PreferenceState>): void;
   reset(): void;
@@ -47,6 +54,8 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
   history: [],
   readingPositions: {},
   minibufferHistory: {},
+  todoOverrides: {},
+  keymapOverrides: {},
   restoreSession: true,
   hydrated: false,
 
@@ -103,6 +112,28 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
     set({ minibufferHistory: { ...get().minibufferHistory, [key]: next } });
   },
 
+  setTodoOverride(todoId, state) {
+    set({ todoOverrides: { ...get().todoOverrides, [todoId]: state } });
+  },
+
+  removeTodoOverride(todoId) {
+    const overrides = { ...get().todoOverrides };
+    delete overrides[todoId];
+    set({ todoOverrides: overrides });
+  },
+
+  clearTodoOverrides() {
+    set({ todoOverrides: {} });
+  },
+
+  setKeyOverride(sequence, command) {
+    set({ keymapOverrides: { ...get().keymapOverrides, [sequence]: command } });
+  },
+
+  resetKeymap() {
+    set({ keymapOverrides: {} });
+  },
+
   setRestoreSession(value) {
     set({ restoreSession: value });
   },
@@ -123,6 +154,12 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       ...(snapshot.minibufferHistory && typeof snapshot.minibufferHistory === "object"
         ? { minibufferHistory: snapshot.minibufferHistory }
         : {}),
+      ...(snapshot.todoOverrides && typeof snapshot.todoOverrides === "object"
+        ? { todoOverrides: snapshot.todoOverrides }
+        : {}),
+      ...(snapshot.keymapOverrides && typeof snapshot.keymapOverrides === "object"
+        ? { keymapOverrides: snapshot.keymapOverrides }
+        : {}),
       ...(typeof snapshot.restoreSession === "boolean"
         ? { restoreSession: snapshot.restoreSession }
         : {}),
@@ -139,6 +176,8 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       history: [],
       readingPositions: {},
       minibufferHistory: {},
+      todoOverrides: {},
+      keymapOverrides: {},
       restoreSession: true,
       hydrated: true,
     });

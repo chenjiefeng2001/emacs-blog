@@ -31,6 +31,8 @@ const ESSENTIAL_COMMANDS = [
   "list-bookmarks",
   "save-session",
   "help-command",
+  "list-todos",
+  "open-graph",
 ];
 
 export function buildOverviewHelp(): HelpData {
@@ -78,6 +80,9 @@ export function buildOverviewHelp(): HelpData {
         `${APP.title} · ${APP.emacsVersion}`,
         `Content build: ${state.build?.generatedAt ?? "unknown"}`,
         `Articles: ${state.build?.posts ?? state.posts.length}`,
+        `Org notes: ${state.build?.orgPosts ?? state.posts.filter((post) => post.format === "org").length}`,
+        `TODO items: ${state.build?.todos ?? state.todos.length}`,
+        `Graph edges: ${state.build?.graphEdges ?? "—"}`,
         `Drafts included: ${state.build?.draftsIncluded ? "yes (development)" : "no"}`,
         `Base path: ${state.build?.base ?? import.meta.env.BASE_URL}`,
         "Content lives in Git; the browser only reads it. Workspace state (buffers, layout, bookmarks, reading positions) is stored in localStorage.",

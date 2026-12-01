@@ -5,6 +5,7 @@ import {
   setVirtualFilesystem,
 } from "@/runtime/filesystem/filesystem";
 import {
+  ensureAssetBuffer,
   ensureDashboard,
   ensureDirectoryBuffer,
   ensureFileBuffer,
@@ -19,6 +20,7 @@ import {
 import { setCandidateProvider } from "@/runtime/command/commandRegistry";
 import { installCommands } from "@/commands";
 import { candidateProvider } from "@/commands/candidates";
+import { applyKeymapOverrides } from "@/runtime/keymap/keymapManager";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { preferenceStore } from "@/stores/preferenceStore";
 import {
@@ -49,6 +51,18 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
       case "markdown":
         if (descriptor.path && vfs.getNode(descriptor.path)?.type === "file") {
           id = ensureFileBuffer(descriptor.path);
+        }
+        break;
+      case "org":
+        if (descriptor.path && vfs.getNode(descriptor.path)?.type === "file") {
+          id = ensureFileBuffer(descriptor.path);
+        }
+        break;
+      case "pdf":
+      case "image":
+      case "code":
+        if (descriptor.path && vfs.getNode(descriptor.path)?.type === "file") {
+          id = ensureAssetBuffer(descriptor.path);
         }
         break;
       case "directory":
@@ -139,10 +153,11 @@ async function doBootstrap(): Promise<void> {
   applyThemeDocument();
   installCommands();
   setCandidateProvider(candidateProvider);
+  applyKeymapOverrides(preferenceStore.getState().keymapOverrides);
 
   try {
     const data = await loadBootstrapData();
-    state.setContent(data.filesystem, data.posts, data.build);
+    state.setContent(data.filesystem, data.posts, data.build, data.todos, data.graph);
     setVirtualFilesystem(new VirtualFilesystem(data.filesystem));
 
     const snapshot = loadSessionSnapshot();

@@ -3,6 +3,7 @@ import { runCommand } from "@/app/runCommand";
 import { bindingForCommand } from "@/runtime/keymap/keymapManager";
 import { findLeaf } from "@/runtime/window/windowManager";
 import { useWorkspace } from "@/stores/hooks";
+import { usePreferences } from "@/stores/hooks";
 
 interface MenuEntry {
   label?: string;
@@ -49,6 +50,7 @@ const MENUS: MenuDefinition[] = [
       { separator: true },
       { label: "Toggle outline", command: "toggle-outline" },
       { label: "Describe mode", command: "describe-mode" },
+      { label: "Customize keymap", command: "customize-keymap" },
     ],
   },
   {
@@ -88,6 +90,11 @@ const MENUS: MenuDefinition[] = [
       { label: "Tags", command: "blog-tags" },
       { label: "Bookmarks", command: "list-bookmarks" },
       { label: "Backlinks", command: "backlinks" },
+      { separator: true },
+      { label: "TODO list", command: "list-todos" },
+      { label: "Relationship graph", command: "open-graph" },
+      { label: "Graph around current", command: "graph-current-buffer" },
+      { label: "Customize keymap", command: "customize-keymap" },
     ],
   },
   {
@@ -108,6 +115,8 @@ const MENUS: MenuDefinition[] = [
 export function MenuBar() {
   const [open, setOpen] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  // Re-render shortcut hints when the user customizes the keymap.
+  usePreferences((state) => state.keymapOverrides);
   const mode = useWorkspace((state) => {
     const leaf = findLeaf(state.windows, state.focusedWindowId);
     return (leaf ? state.buffers[leaf.bufferId]?.mode : undefined) ?? "dashboard";

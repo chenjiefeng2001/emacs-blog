@@ -73,6 +73,8 @@ export function bufferRoute(buffer: AppBuffer): string | null {
       return buffer.path ?? null;
     case "search":
       return buffer.search?.kind === "current" ? null : "/search";
+    case "org":
+      return buffer.route ?? null;
     default:
       return null;
   }
@@ -109,12 +111,19 @@ export function updateDocumentTitle(buffer: AppBuffer | null): void {
   let label = buffer.name;
   if (buffer.type === "dashboard") label = APP.title;
   else if (buffer.type === "markdown") label = buffer.post?.title ?? buffer.name.replace(/\.md$/, "");
+  else if (buffer.type === "org") label = buffer.post?.title ?? buffer.name.replace(/\.org$/, "");
   else if (buffer.type === "directory") label = `Directory ${buffer.path}`;
   else if (buffer.type === "search") {
     label = buffer.search?.query ? `Search: ${buffer.search.query}` : "Search";
   } else if (buffer.type === "help") label = "Help";
   else if (buffer.type === "messages") label = "Messages";
   else if (buffer.type === "buffer-list") label = "Buffer List";
+  else if (buffer.type === "todo") label = "TODO";
+  else if (buffer.type === "graph") label = "Graph";
+  else if (buffer.type === "keymap") label = "Keymap";
+  else if (buffer.type === "pdf") label = `PDF ${buffer.name}`;
+  else if (buffer.type === "image") label = `Image ${buffer.name}`;
+  else if (buffer.type === "code") label = `Code ${buffer.name}`;
   document.title = label === APP.title ? APP.title : `${label} · ${APP.title}`;
 }
 

@@ -3,8 +3,10 @@ import type { FileNode, PostMeta } from "@/shared/types";
 import { VirtualFilesystem, setVirtualFilesystem } from "@/runtime/filesystem/filesystem";
 import {
   bufferIdFor,
+  ensureAssetBuffer,
   ensureDirectoryBuffer,
   ensureFileBuffer,
+  ensurePathBuffer,
   getCurrentBuffer,
   killBuffer,
   listBuffers,
@@ -24,6 +26,29 @@ const tree: FileNode = {
       children: [
         { name: "a.md", path: "/blog/a.md", type: "file", extension: "md" },
         { name: "b.md", path: "/blog/b.md", type: "file", extension: "md" },
+      ],
+    },
+    {
+      name: "resources",
+      path: "/resources",
+      type: "directory",
+      children: [
+        {
+          name: "sample-paper.pdf",
+          path: "/resources/sample-paper.pdf",
+          type: "file",
+          extension: "pdf",
+          size: 900,
+          modified: 100,
+        },
+        {
+          name: "min-heap.ts",
+          path: "/resources/min-heap.ts",
+          type: "file",
+          extension: "ts",
+          size: 500,
+          modified: 200,
+        },
       ],
     },
   ],
@@ -91,6 +116,30 @@ describe("buffer manager", () => {
     const buffer = workspaceStore.getState().buffers[id!];
     expect(buffer.type).toBe("directory");
     expect(buffer.directory?.entries.map((entry) => entry.name)).toEqual(["a.md", "b.md"]);
+  });
+
+  it("creates asset buffers for PDFs and code files", () => {
+    const pdf = ensureAssetBuffer("/resources/sample-paper.pdf");
+    expect(pdf).toBeTruthy();
+    expect(workspaceStore.getState().buffers[pdf!].type).toBe("pdf");
+    expect(workspaceStore.getState().buffers[pdf!].asset?.kind).toBe("pdf");
+
+    const code = ensurePathBuffer("/resources/min-heap.ts");
+    expect(code).toBeTruthy();
+    expect(workspaceStore.getState().buffers[code!].type).toBe("code");
+    expect(workspaceStore.getState().buffers[code!].asset?.language).toBe("typescript");
+  });
+
+  it("routes document paths and asset paths through the same opener", () => {
+    expect(ensureFileBuffer("/blog/a.md")).toBeTruthy();
+    expect(ensurePathBuffer("/blog/a.md")).toBeTruthy();
+    expect(workspaceStore.getState().buffers[ensurePathBuffer("/blog/a.md")!].type).toBe(
+      "markdown",
+    );
+    expect(ensurePathBuffer("/does-not-exist")).toBeNull();
+    const dirId = ensurePathBuffer("/blog");
+    expect(dirId).toBeTruthy();
+    expect(workspaceStore.getState().buffers[dirId!].type).toBe("directory");
   });
 
   it("switches to another buffer when the current buffer is killed", () => {

@@ -1,5 +1,6 @@
-import { dirname, normalizeVfsPath } from "@/shared/paths";
+import { dirname, extensionOf, normalizeVfsPath } from "@/shared/paths";
 import type { Candidate } from "@/shared/types";
+import { classifyAssetExtension } from "@/shared/files";
 import { findLeaf } from "@/runtime/window/windowManager";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { preferenceStore } from "@/stores/preferenceStore";
@@ -21,12 +22,19 @@ export const candidateProvider: CandidateProvider = (kind) => {
     case "file": {
       if (!hasVirtualFilesystem()) return [];
       const filesystem = getVirtualFilesystem();
-      const files = filesystem.findFiles().map((path) => ({
-        value: path,
-        label: path,
-        description: "file",
-        group: "Files",
-      }));
+      const files = filesystem.findFiles().map((path) => {
+        const node = filesystem.getNode(path);
+        const classification = classifyAssetExtension(extensionOf(path));
+        return {
+          value: path,
+          label: path,
+          description:
+            node?.format ??
+            classification?.kind ??
+            (classification?.language ? `code · ${classification.language}` : "file"),
+          group: "Files",
+        };
+      });
       const directories = filesystem.findDirectories().map((path) => ({
         value: path,
         label: path === "/" ? "~/" : `${path}/`,

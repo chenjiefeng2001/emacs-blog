@@ -6,13 +6,23 @@
 export type BufferType =
   | "dashboard"
   | "markdown"
+  | "org"
   | "directory"
   | "search"
   | "listing"
   | "help"
   | "messages"
   | "buffer-list"
-  | "scratch";
+  | "scratch"
+  | "pdf"
+  | "image"
+  | "code"
+  | "graph"
+  | "todo"
+  | "keymap";
+
+export type DocumentFormat = "markdown" | "org";
+export type AssetKind = "pdf" | "image" | "code" | "text";
 
 export interface FileNode {
   name: string;
@@ -21,6 +31,11 @@ export interface FileNode {
   type: "file" | "directory";
   children?: FileNode[];
   extension?: string;
+  format?: DocumentFormat;
+  /** Bytes, for files. */
+  size?: number;
+  /** Epoch milliseconds, for files. */
+  modified?: number;
 }
 
 export interface PostMeta {
@@ -36,12 +51,31 @@ export interface PostMeta {
   readingTime: number;
   wordCount: number;
   draft?: boolean;
+  format?: DocumentFormat;
+  todoCount?: number;
+  openTodoCount?: number;
 }
 
 export interface Heading {
   id: string;
   text: string;
   depth: number;
+  state?: string;
+  tags?: string[];
+}
+
+export interface TodoItem {
+  /** `${route}#${headingId}` — stable across builds for unchanged headings. */
+  id: string;
+  route: string;
+  path: string;
+  title: string;
+  state: string;
+  tags: string[];
+  priority?: string;
+  deadline?: string;
+  scheduled?: string;
+  closed?: string;
 }
 
 export interface LinkRef {
@@ -54,6 +88,7 @@ export interface CompiledPost extends PostMeta {
   html: string;
   headings: Heading[];
   backlinks: LinkRef[];
+  todos?: TodoItem[];
   prev?: LinkRef;
   next?: LinkRef;
 }
@@ -63,13 +98,21 @@ export interface DirectoryEntry {
   path: string;
   type: "file" | "directory";
   extension?: string;
+  format?: DocumentFormat;
+  size?: number;
+  modified?: number;
 }
+
+export type DirectorySort = "name" | "date" | "size";
 
 export interface DirectoryData {
   path: string;
   entries: DirectoryEntry[];
   filter: string;
   cursor: number;
+  sort: DirectorySort;
+  showHidden: boolean;
+  marks: string[];
 }
 
 export interface SearchHit {
@@ -82,6 +125,10 @@ export interface SearchHit {
   description?: string;
   score?: number;
   snippet?: string;
+  format?: DocumentFormat;
+  category?: string;
+  todoCount?: number;
+  openTodoCount?: number;
 }
 
 export type SearchKind = "fulltext" | "tag" | "title" | "current" | "listing";
@@ -126,6 +173,44 @@ export interface HelpData {
   sections: HelpSection[];
 }
 
+export interface AssetData {
+  kind: AssetKind;
+  language?: string;
+}
+
+export interface GraphNode {
+  id: string;
+  title: string;
+  route: string;
+  path: string;
+  format: DocumentFormat;
+  category: string;
+  tags: string[];
+  degree: number;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+}
+
+export interface GraphData {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  generatedAt?: string;
+}
+
+export interface GraphBufferData {
+  data: GraphData;
+  focusRoute?: string;
+  cursor: number;
+}
+
+export interface TodoBufferData {
+  filter: string;
+  cursor: number;
+}
+
 export interface AppBuffer {
   id: string;
   /** Stable identity used for de-duplication, e.g. "file:/blog/x.md". */
@@ -144,6 +229,9 @@ export interface AppBuffer {
   search?: SearchData;
   listing?: ListingData;
   help?: HelpData;
+  asset?: AssetData;
+  graph?: GraphBufferData;
+  todo?: TodoBufferData;
   scratchText?: string;
   /** Selection index for dashboard / generic views. */
   cursor?: number;
@@ -234,6 +322,9 @@ export interface BuildInfo {
   posts: number;
   drafts: number;
   assets: number;
+  todos?: number;
+  graphEdges?: number;
+  orgPosts?: number;
 }
 
 export const THEMES: ThemeName[] = [

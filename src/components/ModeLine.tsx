@@ -19,12 +19,22 @@ export function ModeLine({
 
   const rightLabel = (() => {
     if (!buffer) return "no buffer";
-    if (buffer.type === "markdown") return buffer.post?.date ?? buffer.path ?? "";
+    if (buffer.type === "markdown" || buffer.type === "org") {
+      return buffer.post?.date ?? buffer.path ?? "";
+    }
     if (buffer.type === "directory") return buffer.directory?.path ?? buffer.path ?? "";
     if (buffer.type === "search") {
       return `${buffer.search?.hits.length ?? 0} hit(s)`;
     }
     if (buffer.type === "listing") return `${buffer.listing?.items.length ?? 0} item(s)`;
+    if (buffer.type === "todo") return `${buffer.todo?.filter ?? "all"} filter`;
+    if (buffer.type === "graph") {
+      return `${buffer.graph?.data.nodes.length ?? 0} node(s)`;
+    }
+    if (buffer.type === "pdf") return "PDF attachment";
+    if (buffer.type === "image") return "image";
+    if (buffer.type === "code") return buffer.asset?.language ?? "code";
+    if (buffer.type === "keymap") return "customizable";
     if (buffer.type === "messages") return "system";
     if (buffer.type === "help") return "generated";
     return "";

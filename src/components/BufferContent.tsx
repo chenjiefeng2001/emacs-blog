@@ -7,6 +7,12 @@ import { ListingView } from "@/views/ListingView";
 import { HelpView } from "@/views/HelpView";
 import { MessagesView } from "@/views/MessagesView";
 import { ScratchView } from "@/views/ScratchView";
+import { PdfView } from "@/views/PdfView";
+import { ImageView } from "@/views/ImageView";
+import { CodeView } from "@/views/CodeView";
+import { GraphView } from "@/views/GraphView";
+import { TodoView } from "@/views/TodoView";
+import { KeymapView } from "@/views/KeymapView";
 
 export function BufferContent({
   buffer,
@@ -21,6 +27,7 @@ export function BufferContent({
     case "dashboard":
       return <DashboardView buffer={buffer} />;
     case "markdown":
+    case "org":
       return <MarkdownView buffer={buffer} windowId={windowId} focused={focused} />;
     case "directory":
       return <DirectoryView buffer={buffer} />;
@@ -35,6 +42,18 @@ export function BufferContent({
       return <MessagesView windowId={windowId} />;
     case "scratch":
       return <ScratchView buffer={buffer} />;
+    case "pdf":
+      return <PdfView buffer={buffer} />;
+    case "image":
+      return <ImageView buffer={buffer} focused={focused} />;
+    case "code":
+      return <CodeView buffer={buffer} focused={focused} />;
+    case "graph":
+      return <GraphView buffer={buffer} />;
+    case "todo":
+      return <TodoView buffer={buffer} />;
+    case "keymap":
+      return <KeymapView buffer={buffer} />;
     default:
       return <div className="view-unknown">Unknown buffer type: {buffer.type}</div>;
   }

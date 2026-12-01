@@ -1,13 +1,18 @@
-import { basename, normalizeVfsPath } from "@/shared/paths";
+import { basename, extensionOf, normalizeVfsPath } from "@/shared/paths";
 import type {
   AppBuffer,
+  AssetData,
   BufferType,
   DirectoryData,
+  GraphBufferData,
+  GraphData,
   HelpData,
   ListingData,
   SearchData,
+  TodoBufferData,
 } from "@/shared/types";
 import { SPECIAL_BUFFER_NAMES } from "@/shared/types";
+import { classifyAssetExtension } from "@/shared/files";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { preferenceStore } from "@/stores/preferenceStore";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
@@ -40,6 +45,9 @@ export interface CreateBufferInput {
   search?: SearchData;
   listing?: ListingData;
   help?: HelpData;
+  asset?: AssetData;
+  graph?: GraphBufferData;
+  todo?: TodoBufferData;
   scratchText?: string;
   cursor?: number;
   draft?: boolean;
@@ -78,6 +86,9 @@ export function ensureBuffer(input: CreateBufferInput): string {
     search: input.search,
     listing: input.listing,
     help: input.help,
+    asset: input.asset,
+    graph: input.graph,
+    todo: input.todo,
     scratchText: input.scratchText,
     cursor: input.cursor,
     draft: input.draft,
@@ -114,11 +125,55 @@ export function ensureFileBuffer(path: string): string | null {
   return ensureBuffer({
     key,
     name: node.name,
-    type: "markdown",
+    type: post.format === "org" ? "org" : "markdown",
     path: node.path,
     route: post.route,
     draft: post.draft,
   });
+}
+
+export function ensureAssetBuffer(path: string): string | null {
+  const filesystem = getVirtualFilesystem();
+  const node = filesystem.getNode(path);
+  if (!node || node.type !== "file") return null;
+  const classification = classifyAssetExtension(extensionOf(node.path));
+  if (!classification) return null;
+
+  const type: BufferType =
+    classification.kind === "pdf" ? "pdf" : classification.kind === "image" ? "image" : "code";
+  const key = `asset:${node.path}`;
+  const existing = findBufferByKey(key);
+  if (existing) return existing.id;
+
+  const asset: AssetData = {
+    kind: classification.kind,
+    language: classification.language,
+  };
+
+  return ensureBuffer({
+    key,
+    name: node.name,
+    type,
+    path: node.path,
+    asset,
+  });
+}
+
+/** Create (but do not display) the right buffer for any VFS path. */
+export function ensurePathBuffer(path: string): string | null {
+  const filesystem = getVirtualFilesystem();
+  const node = filesystem.getNode(path);
+  if (!node) return null;
+  if (node.type === "directory") return ensureDirectoryBuffer(node.path);
+  const extension = extensionOf(node.path);
+  const isDocument =
+    node.format === "markdown" ||
+    node.format === "org" ||
+    extension === "md" ||
+    extension === "mdx" ||
+    extension === "org";
+  if (isDocument) return ensureFileBuffer(node.path);
+  return ensureAssetBuffer(node.path);
 }
 
 export function ensureDirectoryBuffer(path: string): string | null {
@@ -135,6 +190,11 @@ export function ensureDirectoryBuffer(path: string): string | null {
     entries,
     filter: existing?.directory?.filter ?? "",
     cursor: Math.min(existing?.directory?.cursor ?? 0, Math.max(0, entries.length - 1)),
+    sort: existing?.directory?.sort ?? "name",
+    showHidden: existing?.directory?.showHidden ?? false,
+    marks: (existing?.directory?.marks ?? []).filter((mark) =>
+      entries.some((entry) => entry.path === mark),
+    ),
   };
 
   if (existing) {
@@ -161,18 +221,22 @@ export function openPath(path: string, options: { activate?: boolean } = {}): st
     return null;
   }
 
-  const id =
-    node.type === "directory" ? ensureDirectoryBuffer(node.path) : ensureFileBuffer(node.path);
-  if (!id) return null;
+  const id = ensurePathBuffer(node.path);
+  if (!id) {
+    state.pushMessage(`Unsupported file type: ${node.path}`, "error");
+    return null;
+  }
 
   if (options.activate !== false) {
     showBuffer(id);
     const buffer = workspaceStore.getState().buffers[id];
-    if (buffer?.type === "markdown") {
+    if (buffer?.type === "markdown" || buffer?.type === "org") {
       state.pushMessage(`Opened ${buffer.path}`, "success");
       recordVisit(buffer);
     } else if (buffer?.type === "directory") {
       state.pushMessage(`Directory ${buffer.path}`, "info");
+    } else if (buffer) {
+      state.pushMessage(`Opened ${buffer.type.toUpperCase()} ${buffer.path ?? buffer.name}`, "info");
     }
   }
   return id;
@@ -189,11 +253,11 @@ export function openRoutePath(route: string): string | null {
 }
 
 export function recordVisit(buffer: AppBuffer) {
-  if (buffer.type !== "markdown" || !buffer.path) return;
+  if ((buffer.type !== "markdown" && buffer.type !== "org") || !buffer.path) return;
   preferenceStore.getState().recordVisit({
     path: buffer.path,
     route: buffer.route ?? buffer.path,
-    title: buffer.post?.title ?? buffer.name.replace(/\.md$/, ""),
+    title: buffer.post?.title ?? buffer.name.replace(/\.(md|org)$/, ""),
     at: Date.now(),
   });
 }
@@ -317,6 +381,54 @@ export function ensureBufferList(): string {
   });
 }
 
+export function ensureTodo(): string {
+  const existing = findBufferByKey("todos");
+  if (existing) return existing.id;
+  return ensureBuffer({
+    key: "todos",
+    name: "*TODO*",
+    type: "todo",
+    todo: { filter: "all", cursor: 0 },
+  });
+}
+
+export function ensureGraph(data: GraphData, focusRoute?: string): string {
+  const key = `graph:${focusRoute ?? "all"}`;
+  const existing = findBufferByKey(key);
+  if (existing) {
+    workspaceStore.getState().patchBuffer(existing.id, {
+      graph: {
+        data,
+        focusRoute,
+        cursor: Math.min(existing.graph?.cursor ?? 0, Math.max(0, data.nodes.length - 1)),
+      },
+    });
+    return existing.id;
+  }
+  return ensureBuffer({
+    key,
+    name: focusRoute ? "*Graph: here*" : "*Graph*",
+    type: "graph",
+    graph: { data, focusRoute, cursor: 0 },
+  });
+}
+
+export function ensureKeymap(): string {
+  return ensureBuffer({
+    key: "keymap",
+    name: "*Keymap*",
+    type: "keymap",
+  });
+}
+
+export function patchTodoBuffer(bufferId: string, patch: { filter?: string; cursor?: number }) {
+  const buffer = workspaceStore.getState().buffers[bufferId];
+  if (!buffer?.todo) return;
+  workspaceStore.getState().patchBuffer(bufferId, {
+    todo: { ...buffer.todo, ...patch },
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Kill                                                                */
 /* ------------------------------------------------------------------ */
@@ -362,6 +474,7 @@ export function refreshDirectoryBuffer(bufferId: string): void {
   patchDirectory(bufferId, {
     entries,
     cursor: Math.min(buffer.directory.cursor, Math.max(0, entries.length - 1)),
+    marks: buffer.directory.marks.filter((mark) => entries.some((entry) => entry.path === mark)),
   });
 }
 

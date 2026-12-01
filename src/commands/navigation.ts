@@ -7,6 +7,7 @@ import {
   openPath,
   patchDirectory,
   patchListing,
+  patchTodoBuffer,
   refreshDirectoryBuffer,
   showBuffer,
 } from "@/runtime/buffer/bufferManager";
@@ -17,7 +18,12 @@ import {
 } from "@/features/directory";
 import { activateListingItem } from "@/features/items";
 import { setSearchCursor } from "@/features/searchService";
+import { displayGraphNodes, selectedGraphNode } from "@/features/graph";
+import { filteredTodos, openTodo, selectedTodo } from "@/features/todos";
+import { keymapRows } from "@/features/keymapEditor";
+import { preferenceStore } from "@/stores/preferenceStore";
 import { recentPosts } from "@/content/selectors";
+import { openRoutePath } from "@/runtime/buffer/bufferManager";
 import {
   scrollEdge,
   scrollLines,
@@ -66,6 +72,29 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         );
         return;
       }
+      if (buffer.graph) {
+        const nodes = displayGraphNodes(buffer.graph);
+        moveCursor(buffer.id, 1, nodes.length, buffer.graph.cursor, (cursor) =>
+          workspaceStore.getState().patchBuffer(buffer.id, {
+            graph: { ...buffer.graph!, cursor },
+          }),
+        );
+        return;
+      }
+      if (buffer.todo) {
+        const todos = filteredTodos(buffer.todo.filter);
+        moveCursor(buffer.id, 1, todos.length, buffer.todo.cursor, (cursor) =>
+          patchTodoBuffer(buffer.id, { cursor }),
+        );
+        return;
+      }
+      if (buffer.type === "keymap") {
+        const rows = keymapRows(preferenceStore.getState().keymapOverrides);
+        moveCursor(buffer.id, 1, rows.length, buffer.cursor ?? 0, (cursor) =>
+          workspaceStore.getState().patchBuffer(buffer.id, { cursor }),
+        );
+        return;
+      }
       if (buffer.type === "dashboard") {
         const limit = recentPosts(workspaceStore.getState().posts).length;
         moveCursor(buffer.id, 1, limit, buffer.cursor ?? 0, (cursor) =>
@@ -97,6 +126,29 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         const limit = buffer.listing.items.length;
         moveCursor(buffer.id, -1, limit, buffer.listing.cursor, (cursor) =>
           patchListing(buffer.id, { cursor }),
+        );
+        return;
+      }
+      if (buffer.graph) {
+        const nodes = displayGraphNodes(buffer.graph);
+        moveCursor(buffer.id, -1, nodes.length, buffer.graph.cursor, (cursor) =>
+          workspaceStore.getState().patchBuffer(buffer.id, {
+            graph: { ...buffer.graph!, cursor },
+          }),
+        );
+        return;
+      }
+      if (buffer.todo) {
+        const todos = filteredTodos(buffer.todo.filter);
+        moveCursor(buffer.id, -1, todos.length, buffer.todo.cursor, (cursor) =>
+          patchTodoBuffer(buffer.id, { cursor }),
+        );
+        return;
+      }
+      if (buffer.type === "keymap") {
+        const rows = keymapRows(preferenceStore.getState().keymapOverrides);
+        moveCursor(buffer.id, -1, rows.length, buffer.cursor ?? 0, (cursor) =>
+          workspaceStore.getState().patchBuffer(buffer.id, { cursor }),
         );
         return;
       }
@@ -133,6 +185,23 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
 
       if (listing) {
         activateListingItem(listing.items[listing.cursor]);
+        return;
+      }
+
+      if (buffer.graph) {
+        const node = selectedGraphNode(buffer.graph);
+        if (node) openRoutePath(node.route);
+        return;
+      }
+
+      if (buffer.todo) {
+        const todo = selectedTodo(buffer);
+        if (todo) openTodo(todo);
+        return;
+      }
+
+      if (buffer.type === "keymap") {
+        void registry.invoke("rebind-key-at-point");
         return;
       }
 

@@ -55,7 +55,7 @@ export function registerSearchCommands(registry: CommandRegistry): void {
     args: [{ name: "query", prompt: "Search in buffer: ", kind: "text" }],
     async run(args) {
       const buffer = getCurrentBuffer();
-      if (!buffer || buffer.type !== "markdown") {
+      if (!buffer || (buffer.type !== "markdown" && buffer.type !== "org")) {
         workspaceStore.getState().pushMessage("Current buffer is not an article", "hint");
         return;
       }
