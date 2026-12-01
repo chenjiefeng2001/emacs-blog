@@ -27,6 +27,9 @@ export const defaultKeymap: KeyBinding[] = [
   { sequence: "C-x o", command: "other-window", description: "Other window" },
   { sequence: "C-x 0", command: "delete-window", description: "Delete this window" },
   { sequence: "C-x 1", command: "delete-other-windows", description: "Keep only this window" },
+  { sequence: "C-x ~", command: "toggle-eshell", description: "Toggle the eshell drawer" },
+  { sequence: "C-`", command: "toggle-eshell", description: "Toggle the eshell drawer" },
+  { sequence: "F10", command: "toggle-menu-bar", description: "Toggle the menu bar" },
 
   { sequence: "C-x r m", command: "add-bookmark", description: "Bookmark this article" },
   { sequence: "C-x r b", command: "open-bookmark", description: "Jump to a bookmark" },

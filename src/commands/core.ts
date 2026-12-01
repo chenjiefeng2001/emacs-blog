@@ -100,7 +100,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "toggle-theme",
-    description: "Cycle Emacs Dark, Emacs Light and Solarized Dark",
+    description: "Cycle TTY Dark, Emacs Dark, Retro Amber and Phosphor themes",
     run() {
       preferenceStore.getState().cycleTheme();
       applyThemeDocument();

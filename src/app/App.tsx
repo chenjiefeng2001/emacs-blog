@@ -2,13 +2,14 @@ import { useEffect } from "react";
 import { RotateCcw } from "lucide-react";
 import { bootstrap } from "./bootstrap";
 import { useGlobalKeymap } from "./useGlobalKeymap";
-import { usePreferences, useWorkspace } from "@/stores/hooks";
+import { usePreferences, useWorkspace, useBoot } from "@/stores/hooks";
 import { APP } from "./config";
 import { TitleBar } from "@/components/TitleBar";
 import { MenuBar } from "@/components/MenuBar";
 import { BufferLine } from "@/components/BufferLine";
 import { WindowContainer } from "@/components/WindowContainer";
 import { Minibuffer } from "@/components/Minibuffer";
+import { BootOverlay } from "@/components/BootOverlay";
 
 function BootSplash() {
   return (
@@ -50,6 +51,8 @@ export function App() {
   const titleBarVisible = usePreferences((state) => state.titleBarVisible);
   const menuBarVisible = usePreferences((state) => state.menuBarVisible);
   const tabLineVisible = usePreferences((state) => state.tabLineVisible);
+  const frameMode = usePreferences((state) => state.frameMode);
+  const bootPhase = useBoot((state) => state.phase);
 
   useEffect(() => {
     void bootstrap();
@@ -58,13 +61,15 @@ export function App() {
   useGlobalKeymap();
 
   return (
-    <div className="app-frame">
-      {titleBarVisible && <TitleBar />}
+    <div className="app-frame" data-frame-mode={frameMode}>
+      {frameMode === "gui" && titleBarVisible && <TitleBar />}
       {menuBarVisible && <MenuBar />}
       {tabLineVisible && <BufferLine />}
 
       <main className="window-area">
-        {status === "ready" ? (
+        {bootPhase === "running" ? (
+          <BootOverlay />
+        ) : status === "ready" ? (
           <WindowContainer />
         ) : status === "error" ? (
           <ErrorScreen message={error} />

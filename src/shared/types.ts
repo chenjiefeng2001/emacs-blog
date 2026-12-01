@@ -19,7 +19,8 @@ export type BufferType =
   | "code"
   | "graph"
   | "todo"
-  | "keymap";
+  | "keymap"
+  | "eshell";
 
 export type DocumentFormat = "markdown" | "org";
 export type AssetKind = "pdf" | "image" | "code" | "text";
@@ -211,6 +212,41 @@ export interface TodoBufferData {
   cursor: number;
 }
 
+export type ShellFace =
+  | "default"
+  | "prompt"
+  | "dir"
+  | "md"
+  | "org"
+  | "exec"
+  | "error"
+  | "muted"
+  | "accent";
+
+export type ShellAction =
+  | { kind: "path" | "route" | "buffer"; value: string }
+  | { kind: "command"; value: string; args?: string[] };
+
+export interface ShellSegment {
+  text: string;
+  face?: ShellFace;
+  /** Makes the segment a clickable terminal hyperlink. */
+  action?: ShellAction;
+}
+
+export interface ShellOutputLine {
+  id: string;
+  segments: ShellSegment[];
+}
+
+export interface ShellBufferData {
+  cwd: string;
+  transcript: ShellOutputLine[];
+}
+
+export type StartupStyle = "tty-boot" | "shell-split" | "eshell-only";
+export type FrameMode = "tty" | "gui";
+
 export interface AppBuffer {
   id: string;
   /** Stable identity used for de-duplication, e.g. "file:/blog/x.md". */
@@ -232,6 +268,7 @@ export interface AppBuffer {
   asset?: AssetData;
   graph?: GraphBufferData;
   todo?: TodoBufferData;
+  shell?: ShellBufferData;
   scratchText?: string;
   /** Selection index for dashboard / generic views. */
   cursor?: number;
@@ -327,12 +364,16 @@ export interface BuildInfo {
   todos?: number;
   graphEdges?: number;
   orgPosts?: number;
+  searchDocs?: number;
 }
 
 export const THEMES: ThemeName[] = [
+  { name: "tty-dark", label: "TTY Dark", kind: "dark" },
   { name: "emacs-dark", label: "Emacs Dark", kind: "dark" },
   { name: "emacs-light", label: "Emacs Light", kind: "light" },
   { name: "solarized-dark", label: "Solarized Dark", kind: "dark" },
+  { name: "retro-amber", label: "Retro Amber", kind: "dark" },
+  { name: "phosphor", label: "Phosphor Green", kind: "dark" },
 ];
 
 export const SPECIAL_BUFFER_NAMES = {
@@ -341,4 +382,5 @@ export const SPECIAL_BUFFER_NAMES = {
   help: "*Help*",
   bufferList: "*Buffer List*",
   scratch: "*Scratch*",
+  eshell: "*eshell*",
 } as const;

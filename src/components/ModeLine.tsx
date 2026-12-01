@@ -29,9 +29,12 @@ export function ModeLine({
   const online = useOnlineStatus();
   const themeName = usePreferences((state) => state.theme);
   const fontSize = usePreferences((state) => state.fontSize);
+  const frameMode = usePreferences((state) => state.frameMode);
   const theme = THEMES.find((entry) => entry.name === themeName) ?? resolveTheme(themeName);
   const draft = Boolean(buffer?.draft);
   const [percent, setPercent] = useState(0);
+  const editable = buffer?.type === "scratch" || buffer?.type === "eshell";
+  const stateToken = draft ? "U:**" : editable ? "U:--" : "U:%%-";
 
   useEffect(() => {
     const container = document.querySelector<HTMLElement>(
@@ -70,22 +73,41 @@ export function ModeLine({
 
   return (
     <footer className={`mode-line ${active ? "is-active" : "is-inactive"}`} aria-label="Mode line">
-      <span className="mode-line-state" title={buffer ? "Read-only buffer" : "Empty window"}>
-        -UUU:%%-
+      <span
+        className="mode-line-state"
+        title={editable ? "Editable buffer" : "Read-only buffer"}
+      >
+        {stateToken}
       </span>
       <span className="mode-line-name">{buffer?.name ?? "*empty*"}</span>
+      {buffer?.type === "eshell" && (
+        <>
+          <span className="mode-line-line">(L{buffer.shell?.transcript.length ?? 0})</span>
+          <span className="mode-line-cwd">
+            {buffer.shell?.cwd === "/" || !buffer.shell ? "[~]" : `[~${buffer.shell.cwd}]`}
+          </span>
+        </>
+      )}
       <span className="mode-line-position">{positionLabel(percent)}</span>
       <span className="mode-line-mode">({mode.label})</span>
-      <span className="mode-line-encoding">UTF-8</span>
+      {frameMode === "tty" ? (
+        <span className="mode-line-encoding">tty</span>
+      ) : (
+        <span className="mode-line-encoding">UTF-8</span>
+      )}
       {buffer?.loading && <span className="mode-line-loading">loading…</span>}
       <span className="mode-line-spacer" />
       {detail && <span className="mode-line-detail">{detail}</span>}
       {draft && <span className="mode-line-dev">DEV</span>}
-      <span className="mode-line-theme">{theme.label}</span>
-      <span className={`mode-line-net ${online ? "is-online" : "is-offline"}`}>
-        {online ? "Online" : "Offline"}
-      </span>
-      <span className="mode-line-font">{fontSize}px</span>
+      {frameMode === "gui" && (
+        <>
+          <span className="mode-line-theme">{theme.label}</span>
+          <span className={`mode-line-net ${online ? "is-online" : "is-offline"}`}>
+            {online ? "Online" : "Offline"}
+          </span>
+          <span className="mode-line-font">{fontSize}px</span>
+        </>
+      )}
       {index >= 0 && leaves.length > 1 && (
         <span className="mode-line-window">
           [{index + 1}/{leaves.length}]

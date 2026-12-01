@@ -1271,6 +1271,7 @@ async function main() {
         todos: allTodos.length,
         graphEdges: graph.edges.length,
         orgPosts: compiled.filter((record) => record.format === "org").length,
+        searchDocs: compiled.length,
       },
       null,
       2,

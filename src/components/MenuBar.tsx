@@ -52,6 +52,9 @@ const MENUS: MenuDefinition[] = [
       { label: "Toggle menu bar", command: "toggle-menu-bar" },
       { label: "Toggle tab line", command: "toggle-tab-bar" },
       { label: "Minimal frame", command: "toggle-frame-chrome" },
+      { label: "Startup layout…", command: "set-startup-style" },
+      { label: "Toggle TTY chrome", command: "toggle-tty-chrome" },
+      { label: "Toggle frame mode", command: "toggle-frame-mode" },
       { separator: true },
       { label: "Toggle outline", command: "toggle-outline" },
       { label: "Describe mode", command: "describe-mode" },
@@ -83,6 +86,9 @@ const MENUS: MenuDefinition[] = [
   {
     label: "Tools",
     entries: [
+      { label: "Eshell drawer (C-x ~)", command: "toggle-eshell" },
+      { label: "Open eshell", command: "eshell" },
+      { separator: true },
       { label: "Search blog…", command: "search-blog" },
       { label: "Search tag…", command: "search-tag" },
       { label: "Search title…", command: "search-title" },

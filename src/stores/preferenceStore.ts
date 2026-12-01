@@ -1,6 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import { THEMES } from "@/shared/types";
-import type { Bookmark, HistoryEntry, ThemeName } from "@/shared/types";
+import type { Bookmark, FrameMode, HistoryEntry, StartupStyle, ThemeName } from "@/shared/types";
 
 export const PREFERENCES_KEY = "emacs-blog:preferences:v1";
 export const SESSION_KEY = "emacs-blog:session:v1";
@@ -20,6 +20,9 @@ export interface PreferenceState {
   titleBarVisible: boolean;
   menuBarVisible: boolean;
   tabLineVisible: boolean;
+  startupStyle: StartupStyle;
+  frameMode: FrameMode;
+  shellHistory: string[];
   hydrated: boolean;
 
   setTheme(theme: string): void;
@@ -39,11 +42,15 @@ export interface PreferenceState {
   resetKeymap(): void;
   setRestoreSession(value: boolean): void;
   setChromeVisible(target: "titleBar" | "menuBar" | "tabLine", value: boolean): void;
+  setStartupStyle(style: StartupStyle): void;
+  setFrameMode(mode: FrameMode): void;
+  pushShellHistory(value: string): void;
+  clearShellHistory(): void;
   hydrate(snapshot: Partial<PreferenceState>): void;
   reset(): void;
 }
 
-const DEFAULT_THEME = "emacs-dark";
+const DEFAULT_THEME = "tty-dark";
 const DEFAULT_FONT_SIZE = 15;
 
 function clampFontSize(size: number): number {
@@ -64,6 +71,9 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
   titleBarVisible: true,
   menuBarVisible: true,
   tabLineVisible: true,
+  startupStyle: "tty-boot",
+  frameMode: "tty",
+  shellHistory: [],
   hydrated: false,
 
   setTheme(theme) {
@@ -151,6 +161,26 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
     else set({ tabLineVisible: value });
   },
 
+  setStartupStyle(style) {
+    set({ startupStyle: style });
+  },
+
+  setFrameMode(mode) {
+    set({ frameMode: mode });
+  },
+
+  pushShellHistory(value) {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    const current = get().shellHistory;
+    const next = [trimmed, ...current.filter((item) => item !== trimmed)].slice(0, 200);
+    set({ shellHistory: next });
+  },
+
+  clearShellHistory() {
+    set({ shellHistory: [] });
+  },
+
   hydrate(snapshot) {
     set({
       ...(snapshot.theme && THEMES.some((entry) => entry.name === snapshot.theme)
@@ -185,6 +215,17 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       ...(typeof snapshot.tabLineVisible === "boolean"
         ? { tabLineVisible: snapshot.tabLineVisible }
         : {}),
+      ...(snapshot.startupStyle === "tty-boot" ||
+      snapshot.startupStyle === "shell-split" ||
+      snapshot.startupStyle === "eshell-only"
+        ? { startupStyle: snapshot.startupStyle }
+        : {}),
+      ...(snapshot.frameMode === "tty" || snapshot.frameMode === "gui"
+        ? { frameMode: snapshot.frameMode }
+        : {}),
+      ...(Array.isArray(snapshot.shellHistory)
+        ? { shellHistory: snapshot.shellHistory.slice(0, 200) }
+        : {}),
       hydrated: true,
     });
   },
@@ -204,6 +245,9 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       titleBarVisible: true,
       menuBarVisible: true,
       tabLineVisible: true,
+      startupStyle: "tty-boot",
+      frameMode: "tty",
+      shellHistory: [],
       hydrated: true,
     });
   },

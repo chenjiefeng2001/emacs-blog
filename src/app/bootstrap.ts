@@ -31,6 +31,8 @@ import {
   startPersistence,
 } from "@/stores/session";
 import { applyInitialRoute, startUrlSync } from "@/runtime/url/urlSync";
+import { applyStartupLayout } from "@/runtime/boot/startupProfiles";
+import { isDeepLink, runBootSequence } from "@/runtime/boot/bootSequence";
 import type { BufferType } from "@/shared/types";
 import type { SessionSnapshot } from "@/stores/session";
 import { APP } from "./config";
@@ -80,6 +82,7 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
       case "graph":
       case "todo":
       case "keymap":
+      case "eshell":
         // Special buffers have no filesystem content of their own; re-create
         // them from the data captured in the snapshot.
         id = ensureBuffer({
@@ -96,6 +99,7 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
           help: descriptor.help,
           graph: descriptor.graph,
           todo: descriptor.todo,
+          shell: descriptor.shell,
         });
         break;
       default:
@@ -174,6 +178,7 @@ function announceStartup() {
 }
 
 async function doBootstrap(): Promise<void> {
+  const bootStart = performance.now();
   const state = workspaceStore.getState();
   state.setStatus("loading");
 
@@ -185,6 +190,7 @@ async function doBootstrap(): Promise<void> {
 
   try {
     const data = await loadBootstrapData();
+    const loadMs = performance.now() - bootStart;
     state.setContent(data.filesystem, data.posts, data.build, data.todos, data.graph);
     setVirtualFilesystem(new VirtualFilesystem(data.filesystem));
 
@@ -195,7 +201,7 @@ async function doBootstrap(): Promise<void> {
         : false;
 
     if (!restored) {
-      setSingleWindow(ensureDashboard());
+      applyStartupLayout(preferenceStore.getState().startupStyle);
     }
 
     ensureMessages();
@@ -203,6 +209,8 @@ async function doBootstrap(): Promise<void> {
 
     await applyInitialRoute();
     ensureWindowIntegrity();
+
+    await runBootSequence({ loadMs, deepLink: isDeepLink() });
 
     state.setBooted(true);
     state.setStatus("ready");

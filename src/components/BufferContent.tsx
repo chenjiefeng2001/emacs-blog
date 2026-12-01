@@ -13,6 +13,7 @@ import { CodeView } from "@/views/CodeView";
 import { GraphView } from "@/views/GraphView";
 import { TodoView } from "@/views/TodoView";
 import { KeymapView } from "@/views/KeymapView";
+import { EshellView } from "@/views/EshellView";
 
 export function BufferContent({
   buffer,
@@ -26,6 +27,8 @@ export function BufferContent({
   switch (buffer.type) {
     case "dashboard":
       return <DashboardView buffer={buffer} focused={focused} />;
+    case "eshell":
+      return <EshellView buffer={buffer} focused={focused} />;
     case "markdown":
     case "org":
       return <MarkdownView buffer={buffer} windowId={windowId} focused={focused} />;

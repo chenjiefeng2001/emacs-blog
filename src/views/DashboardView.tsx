@@ -54,6 +54,7 @@ export function DashboardView({
   const posts = useWorkspace((state) => state.posts);
   const build = useWorkspace((state) => state.build);
   const todos = useWorkspace((state) => state.todos);
+  const graph = useWorkspace((state) => state.graph);
   const recent = recentPosts(posts, 8);
   const articleCount = publishedPosts(posts).length;
   const cursor = Math.min(buffer.cursor ?? 0, Math.max(0, recent.length - 1));
@@ -156,6 +157,41 @@ export function DashboardView({
           </div>
         </div>
       </header>
+
+      <section className="dash-motd" aria-label="Message of the day">
+        <div className="dash-motd-prompt">
+          <span className="dash-motd-user">guest@garden:~$</span>{" "}
+          <span className="dash-motd-command">gardenfetch --short</span>
+        </div>
+        <div className="dash-motd-stats">
+          <span>
+            <b>{articleCount}</b> article(s)
+          </span>
+          <span>
+            <b>{openTodoCount}</b> open TODO(s)
+          </span>
+          <span>
+            <b>{graph?.edges.length ?? 0}</b> graph edge(s)
+          </span>
+          <span>
+            <b>{build?.draftsIncluded ? "dev" : "release"}</b> build
+          </span>
+          {build?.generatedAt && (
+            <span className="dash-motd-date">{new Date(build.generatedAt).toLocaleDateString()}</span>
+          )}
+        </div>
+        <div className="dash-motd-actions">
+          <button type="button" onClick={() => runCommand("toggle-eshell")}>
+            C-x ~ eshell
+          </button>
+          <button type="button" onClick={() => runCommand("set-startup-style")}>
+            M-x set-startup-style
+          </button>
+          <button type="button" onClick={() => runCommand("open-messages")}>
+            *Messages*
+          </button>
+        </div>
+      </section>
 
       <div className="dash-commands" aria-label="Common commands">
         <button

@@ -129,6 +129,9 @@ const COMMAND_ICONS: Record<string, LucideIcon> = {
   "open-this-item": Play,
   "org-toggle-fold": ListTree,
   "org-toggle-todo": ListTodo,
+  "toggle-eshell": SquareTerminal,
+  "set-startup-style": Settings,
+  "toggle-frame-mode": Settings,
   "image-zoom-in": ZoomIn,
   "image-zoom-out": ZoomOut,
   "image-zoom-reset": RotateCcw,
@@ -151,6 +154,7 @@ const BUFFER_ICONS: Record<BufferType, LucideIcon> = {
   graph: Network,
   todo: ListTodo,
   keymap: Keyboard,
+  eshell: SquareTerminal,
 };
 
 export function CommandIcon({

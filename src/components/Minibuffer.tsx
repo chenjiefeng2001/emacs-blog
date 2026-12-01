@@ -10,41 +10,42 @@ import {
   moveMinibufferSelection,
   updateMinibufferInput,
 } from "@/runtime/minibuffer/minibufferManager";
+import { BlockCursorInput, type BlockCursorHandle } from "./BlockCursorInput";
 import { WhichKey } from "./WhichKey";
 
 export function Minibuffer() {
   const minibuffer = useWorkspace((state) => state.minibuffer);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<BlockCursorHandle>(null);
 
   useEffect(() => {
     if (minibuffer.active) inputRef.current?.focus();
   }, [minibuffer.active]);
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): boolean => {
     const native = event.nativeEvent;
-    if (native.isComposing || native.keyCode === 229) return;
+    if (native.isComposing || native.keyCode === 229) return false;
 
     switch (event.key) {
       case "Enter":
         event.preventDefault();
         acceptMinibuffer();
-        return;
+        return true;
       case "Escape":
         event.preventDefault();
         cancelMinibuffer();
-        return;
+        return true;
       case "Tab":
         event.preventDefault();
         completeMinibufferSelection();
-        return;
+        return true;
       case "ArrowDown":
         event.preventDefault();
         moveMinibufferSelection(1);
-        return;
+        return true;
       case "ArrowUp":
         event.preventDefault();
         moveMinibufferSelection(-1);
-        return;
+        return true;
       default:
         break;
     }
@@ -52,27 +53,29 @@ export function Minibuffer() {
     if (event.ctrlKey && event.key.toLowerCase() === "g") {
       event.preventDefault();
       cancelMinibuffer();
-      return;
+      return true;
     }
     if (event.ctrlKey && event.key.toLowerCase() === "n") {
       event.preventDefault();
       moveMinibufferSelection(1);
-      return;
+      return true;
     }
     if (event.ctrlKey && event.key.toLowerCase() === "p") {
       event.preventDefault();
       moveMinibufferSelection(-1);
-      return;
+      return true;
     }
     if (event.altKey && event.key.toLowerCase() === "n") {
       event.preventDefault();
       minibufferHistoryAccess("next");
-      return;
+      return true;
     }
     if (event.altKey && event.key.toLowerCase() === "p") {
       event.preventDefault();
       minibufferHistoryAccess("previous");
+      return true;
     }
+    return false;
   };
 
   return (
@@ -114,16 +117,13 @@ export function Minibuffer() {
         {minibuffer.active ? (
           <>
             <span className="minibuffer-prompt">{minibuffer.prompt}</span>
-            <input
+            <BlockCursorInput
               ref={inputRef}
               className="minibuffer-input"
               value={minibuffer.input}
-              spellCheck={false}
-              autoComplete="off"
-              autoCapitalize="off"
-              onChange={(event) => updateMinibufferInput(event.target.value)}
+              onChange={updateMinibufferInput}
               onKeyDown={onKeyDown}
-              aria-label={minibuffer.prompt}
+              ariaLabel={minibuffer.prompt}
             />
             <span className="minibuffer-hint">RET confirm · Tab complete · Esc cancel</span>
           </>

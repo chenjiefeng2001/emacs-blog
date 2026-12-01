@@ -8,6 +8,7 @@ import "./styles/themes.css";
 import "./styles/global.css";
 import "./styles/emacs.css";
 import "./styles/emacs-native.css";
+import "./styles/tty.css";
 import { App } from "./app/App";
 
 const container = document.getElementById("root");

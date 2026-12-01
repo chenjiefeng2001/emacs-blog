@@ -9,6 +9,7 @@ import type {
   HelpData,
   ListingData,
   SearchData,
+  ShellBufferData,
   TodoBufferData,
 } from "@/shared/types";
 import { SPECIAL_BUFFER_NAMES } from "@/shared/types";
@@ -17,6 +18,7 @@ import { workspaceStore } from "@/stores/workspaceStore";
 import { preferenceStore } from "@/stores/preferenceStore";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
 import { modeForBufferType } from "@/runtime/mode/modes";
+import { buildShellMOTD } from "@/runtime/shell/motd";
 import {
   clearWindowBuffer,
   findLeaf,
@@ -48,6 +50,7 @@ export interface CreateBufferInput {
   asset?: AssetData;
   graph?: GraphBufferData;
   todo?: TodoBufferData;
+  shell?: ShellBufferData;
   scratchText?: string;
   cursor?: number;
   draft?: boolean;
@@ -89,6 +92,7 @@ export function ensureBuffer(input: CreateBufferInput): string {
     asset: input.asset,
     graph: input.graph,
     todo: input.todo,
+    shell: input.shell,
     scratchText: input.scratchText,
     cursor: input.cursor,
     draft: input.draft,
@@ -311,6 +315,16 @@ export function ensureMessages(): string {
     key: "messages",
     name: SPECIAL_BUFFER_NAMES.messages,
     type: "messages",
+  });
+}
+
+/** The native eshell buffer. Its transcript is plain data, not a terminal. */
+export function ensureEshell(): string {
+  return ensureBuffer({
+    key: "shell:eshell",
+    name: SPECIAL_BUFFER_NAMES.eshell,
+    type: "eshell",
+    shell: { cwd: "/", transcript: buildShellMOTD() },
   });
 }
 

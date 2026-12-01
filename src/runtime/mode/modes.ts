@@ -261,6 +261,17 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "G", command: "scroll-to-bottom", description: "Bottom" },
     ],
   },
+  eshell: {
+    name: "eshell",
+    label: "Eshell",
+    description:
+      "A native Emacs shell over the virtual filesystem. The input line owns typing, history, completion and C-l; M-x and C-x prefixes still reach Emacs.",
+    bindings: [
+      { sequence: "C-l", command: "eshell-clear", description: "Clear transcript" },
+      { sequence: "M-p", command: "eshell-history-prev", description: "Previous command" },
+      { sequence: "M-n", command: "eshell-history-next", description: "Next command" },
+    ],
+  },
 };
 
 export function modeForBufferType(type: BufferType): string {
@@ -295,6 +306,8 @@ export function modeForBufferType(type: BufferType): string {
       return "todo";
     case "keymap":
       return "keymap";
+    case "eshell":
+      return "eshell";
     case "dashboard":
     default:
       return "dashboard";

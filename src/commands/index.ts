@@ -13,6 +13,7 @@ import { registerGraphCommands } from "./graph";
 import { registerMediaCommands } from "./media";
 import { registerDiredCommands } from "./dired";
 import { registerKeymapCommands } from "./keymap";
+import { registerShellCommands } from "./shell";
 
 let installed = false;
 
@@ -34,4 +35,5 @@ export function installCommands(): void {
   registerMediaCommands(commandRegistry);
   registerDiredCommands(commandRegistry);
   registerKeymapCommands(commandRegistry);
+  registerShellCommands(commandRegistry);
 }

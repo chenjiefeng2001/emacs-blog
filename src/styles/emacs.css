@@ -1407,7 +1407,7 @@
 }
 
 .directory-entry.is-dir .directory-kind {
-  color: var(--accent-3);
+  color: var(--ansi-3);
 }
 
 .directory-name {
@@ -1418,7 +1418,7 @@
 }
 
 .directory-entry.is-dir .directory-name {
-  color: var(--accent-3);
+  color: var(--ansi-4);
 }
 
 .directory-size,

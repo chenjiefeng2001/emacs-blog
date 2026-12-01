@@ -33,6 +33,8 @@ const ESSENTIAL_COMMANDS = [
   "help-command",
   "list-todos",
   "open-graph",
+  "toggle-eshell",
+  "set-startup-style",
 ];
 
 export function buildOverviewHelp(): HelpData {
@@ -70,6 +72,17 @@ export function buildOverviewHelp(): HelpData {
       bindings: rows(modeBindings(mode)),
     },
     {
+      title: "Shell & TTY frame",
+      body: "C-x ~ or C-` toggles a 30% bottom eshell drawer. M-x set-startup-style switches between tty-boot, shell-split and eshell-only; M-x toggle-frame-mode flips between emacs -nw and the GUI frame.",
+      lines: [
+        `eshell              native shell buffer with VFS commands, pipelines and Tab completion`,
+        `toggle-eshell       open or close the 30% bottom drawer (C-x ~ / C-\`)`,
+        `set-startup-style   persist the startup layout (tty-boot, shell-split, eshell-only)`,
+        `toggle-tty-chrome   show or hide the menu and tab chrome in the TTY frame`,
+        `toggle-frame-mode   switch between the TTY and GUI frame`,
+      ],
+    },
+    {
       title: "All commands",
       body: "Type M-x and start typing. Completion is fuzzy and remembers history.",
       lines: commandLines,
@@ -82,6 +95,7 @@ export function buildOverviewHelp(): HelpData {
         `Articles: ${state.build?.posts ?? state.posts.length}`,
         `Org notes: ${state.build?.orgPosts ?? state.posts.filter((post) => post.format === "org").length}`,
         `TODO items: ${state.build?.todos ?? state.todos.length}`,
+        `Search documents: ${state.build?.searchDocs ?? "—"}`,
         `Graph edges: ${state.build?.graphEdges ?? "—"}`,
         `Drafts included: ${state.build?.draftsIncluded ? "yes (development)" : "no"}`,
         `Base path: ${state.build?.base ?? import.meta.env.BASE_URL}`,

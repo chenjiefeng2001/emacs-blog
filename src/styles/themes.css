@@ -4,6 +4,23 @@
   --font-size: 15px;
   --radius: 3px;
   --title-bar-height: 30px;
+  /* ANSI 16-colour palette shared by the shell, dired and mode line. */
+  --ansi-0: #1b1f27;
+  --ansi-1: #d0707b;
+  --ansi-2: #a3be8c;
+  --ansi-3: #ebcb8b;
+  --ansi-4: #88c0d0;
+  --ansi-5: #b48ead;
+  --ansi-6: #8fbcbb;
+  --ansi-7: #d8dee9;
+  --ansi-8: #4c566a;
+  --ansi-9: #e08a95;
+  --ansi-10: #b7d3a2;
+  --ansi-11: #f2d89a;
+  --ansi-12: #9fd3e0;
+  --ansi-13: #c8a2c0;
+  --ansi-14: #a8d8d6;
+  --ansi-15: #eceff4;
 }
 
 [data-theme="emacs-dark"] {
@@ -100,6 +117,154 @@
   --code-bg: #01242c;
   --titlebar-bg: #012129;
   --accent-soft: rgba(42, 161, 152, 0.16);
+}
+
+/* ------------------------------------------------------------------ */
+/* TTY themes                                                          */
+/* ------------------------------------------------------------------ */
+
+[data-theme="tty-dark"] {
+  color-scheme: dark;
+  --bg: #0c0e14;
+  --bg-panel: #10131a;
+  --bg-elev: #151924;
+  --bg-hover: #1b202c;
+  --bg-active: #222837;
+  --fg: #d8dee9;
+  --fg-dim: #aeb8c8;
+  --fg-faint: #8892a2;
+  --border: #232833;
+  --border-strong: #333b4a;
+  --accent: #8fbcbb;
+  --accent-2: #a3be8c;
+  --accent-3: #88c0d0;
+  --accent-fg: #0c0e14;
+  --selection: #1a2230;
+  --error: #d0707b;
+  --warning: #ebcb8b;
+  --success: #a3be8c;
+  --link: #88c0d0;
+  --mode-bg: #151924;
+  --mode-fg: #8892a2;
+  --mode-active-bg: #8fbcbb;
+  --mode-active-fg: #0c0e14;
+  --minibuffer-bg: #0e1118;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --code-bg: #090b10;
+  --titlebar-bg: #090b10;
+  --accent-soft: rgba(143, 188, 187, 0.14);
+  --ansi-0: #0c0e14;
+  --ansi-1: #d0707b;
+  --ansi-2: #a3be8c;
+  --ansi-3: #ebcb8b;
+  --ansi-4: #88c0d0;
+  --ansi-5: #b48ead;
+  --ansi-6: #8fbcbb;
+  --ansi-7: #d8dee9;
+  --ansi-8: #4c566a;
+  --ansi-9: #e08a95;
+  --ansi-10: #b7d3a2;
+  --ansi-11: #f2d89a;
+  --ansi-12: #9fd3e0;
+  --ansi-13: #c8a2c0;
+  --ansi-14: #a8d8d6;
+  --ansi-15: #eceff4;
+}
+
+[data-theme="retro-amber"] {
+  color-scheme: dark;
+  --bg: #120e08;
+  --bg-panel: #181209;
+  --bg-elev: #1f170c;
+  --bg-hover: #2a1f10;
+  --bg-active: #332512;
+  --fg: #ffb000;
+  --fg-dim: #d99a22;
+  --fg-faint: #b8801d;
+  --border: #33270f;
+  --border-strong: #4a3816;
+  --accent: #ffb000;
+  --accent-2: #ffd27f;
+  --accent-3: #ffcf6a;
+  --accent-fg: #120e08;
+  --selection: #2a1f10;
+  --error: #ff6b6b;
+  --warning: #ffd166;
+  --success: #ffb000;
+  --link: #ffd27f;
+  --mode-bg: #181209;
+  --mode-fg: #b8801d;
+  --mode-active-bg: #ffb000;
+  --mode-active-fg: #120e08;
+  --minibuffer-bg: #1a130a;
+  --shadow: rgba(0, 0, 0, 0.6);
+  --code-bg: #0e0a05;
+  --titlebar-bg: #0e0a05;
+  --accent-soft: rgba(255, 176, 0, 0.14);
+  --ansi-0: #120e08;
+  --ansi-1: #ff6b6b;
+  --ansi-2: #ffb000;
+  --ansi-3: #ffd166;
+  --ansi-4: #ffcf6a;
+  --ansi-5: #ff9e64;
+  --ansi-6: #ffd27f;
+  --ansi-7: #ffb000;
+  --ansi-8: #6b4d18;
+  --ansi-9: #ff8f8f;
+  --ansi-10: #ffc44d;
+  --ansi-11: #ffe08a;
+  --ansi-12: #ffdc9e;
+  --ansi-13: #ffc078;
+  --ansi-14: #ffe6b3;
+  --ansi-15: #fff3d6;
+}
+
+[data-theme="phosphor"] {
+  color-scheme: dark;
+  --bg: #05100a;
+  --bg-panel: #07160d;
+  --bg-elev: #0a1d12;
+  --bg-hover: #0e2718;
+  --bg-active: #123322;
+  --fg: #b9ffcf;
+  --fg-dim: #8fe0ae;
+  --fg-faint: #6fbd8d;
+  --border: #123322;
+  --border-strong: #1c4a33;
+  --accent: #3dff8a;
+  --accent-2: #9dffc0;
+  --accent-3: #6effa7;
+  --accent-fg: #05100a;
+  --selection: #0e2718;
+  --error: #ff7b7b;
+  --warning: #ffe082;
+  --success: #3dff8a;
+  --link: #6effa7;
+  --mode-bg: #07160d;
+  --mode-fg: #6fbd8d;
+  --mode-active-bg: #3dff8a;
+  --mode-active-fg: #05100a;
+  --minibuffer-bg: #06120b;
+  --shadow: rgba(0, 0, 0, 0.6);
+  --code-bg: #040d06;
+  --titlebar-bg: #040d06;
+  --accent-soft: rgba(61, 255, 138, 0.14);
+  --ansi-0: #05100a;
+  --ansi-1: #ff7b7b;
+  --ansi-2: #3dff8a;
+  --ansi-3: #ffe082;
+  --ansi-4: #6effa7;
+  --ansi-5: #b48ead;
+  --ansi-6: #9dffc0;
+  --ansi-7: #b9ffcf;
+  --ansi-8: #2c6b45;
+  --ansi-9: #ff9d9d;
+  --ansi-10: #7dffb0;
+  --ansi-11: #fff0b0;
+  --ansi-12: #a6ffc9;
+  --ansi-13: #d4b5ff;
+  --ansi-14: #d2ffe0;
+  --ansi-15: #eafff1;
 }
 
 /* Shiki dual-theme output: spans carry --shiki-light / --shiki-dark vars. */

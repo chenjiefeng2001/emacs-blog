@@ -26,6 +26,8 @@ describe("key tokens", () => {
     expect(eventToToken({ key: "Enter" })).toBe("RET");
     expect(eventToToken({ key: " " })).toBe("SPC");
     expect(eventToToken({ key: "Escape" })).toBe("ESC");
+    expect(eventToToken({ key: "F10" })).toBe("F10");
+    expect(eventToToken({ key: "F1", ctrlKey: true })).toBe("C-F1");
     expect(eventToToken({ key: "g", shiftKey: true })).toBe("G");
   });
 

@@ -5,7 +5,10 @@ import type {
   LeafWindow,
   ListingData,
   SearchData,
+  ShellBufferData,
   SplitWindow,
+  StartupStyle,
+  FrameMode,
   TodoBufferData,
   WindowNode,
 } from "@/shared/types";
@@ -39,6 +42,9 @@ export interface PreferenceSnapshot {
   titleBarVisible?: boolean;
   menuBarVisible?: boolean;
   tabLineVisible?: boolean;
+  startupStyle?: StartupStyle;
+  frameMode?: FrameMode;
+  shellHistory?: string[];
 }
 
 export interface BufferSnapshot {
@@ -55,6 +61,7 @@ export interface BufferSnapshot {
   help?: HelpData;
   graph?: GraphBufferData;
   todo?: TodoBufferData;
+  shell?: ShellBufferData;
 }
 
 export interface SessionSnapshot {
@@ -94,6 +101,9 @@ const preferenceSchema = z
     titleBarVisible: z.boolean(),
     menuBarVisible: z.boolean(),
     tabLineVisible: z.boolean(),
+    startupStyle: z.string(),
+    frameMode: z.string(),
+    shellHistory: z.array(z.string()),
   })
   .partial();
 
@@ -111,6 +121,7 @@ const bufferSchema = z.object({
   help: z.unknown().optional(),
   graph: z.unknown().optional(),
   todo: z.unknown().optional(),
+  shell: z.unknown().optional(),
 });
 
 function sanitizeWindow(value: unknown, depth = 0): WindowNode | null {
@@ -240,6 +251,9 @@ function serializePreferences(): PreferenceSnapshot {
     titleBarVisible: prefs.titleBarVisible,
     menuBarVisible: prefs.menuBarVisible,
     tabLineVisible: prefs.tabLineVisible,
+    startupStyle: prefs.startupStyle,
+    frameMode: prefs.frameMode,
+    shellHistory: prefs.shellHistory,
   };
 }
 
@@ -260,6 +274,7 @@ const RESTORABLE_TYPES = new Set([
   "graph",
   "todo",
   "keymap",
+  "eshell",
 ]);
 
 function serializeBuffers(): BufferSnapshot[] {
@@ -286,6 +301,7 @@ function serializeBuffers(): BufferSnapshot[] {
       help: buffer.help,
       graph: buffer.graph,
       todo: buffer.todo,
+      shell: buffer.shell,
     }));
 }
 
@@ -368,10 +384,12 @@ export function applyThemeDocument(): void {
   const theme = resolveTheme(prefs.theme);
   document.documentElement.dataset.theme = theme.name;
   document.documentElement.dataset.appearance = theme.kind;
+  document.documentElement.dataset.frameMode = prefs.frameMode;
   document.documentElement.style.setProperty("--font-size", `${prefs.fontSize}px`);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", theme.kind === "dark" ? "#191c21" : "#f7f5ef");
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    meta.setAttribute("content", bg || (theme.kind === "dark" ? "#0c0e14" : "#f7f5ef"));
   }
 }
 

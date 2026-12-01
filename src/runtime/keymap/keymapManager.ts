@@ -6,6 +6,7 @@ import {
   type CommandDefinition,
 } from "@/runtime/command/commandRegistry";
 import { cancelMinibuffer } from "@/runtime/minibuffer/minibufferManager";
+import { bootStore } from "@/runtime/boot/bootStore";
 import { defaultKeymap, prefixLabels, ESCAPE_KEY } from "./defaultKeymap";
 import { getModeDefinition, MODES } from "@/runtime/mode/modes";
 import type { DispatchResult, KeyBinding, KeyEventLike } from "./keymapTypes";
@@ -88,6 +89,8 @@ export function eventToToken(event: KeyEventLike): string | null {
   let base: string;
   if (SPECIAL_KEYS[event.key]) {
     base = SPECIAL_KEYS[event.key];
+  } else if (/^F\d{1,2}$/.test(event.key)) {
+    base = event.key;
   } else if (event.key.length === 1 && /[\x20-\x7e]/.test(event.key)) {
     base = normalizeAsciiBase(event.key, !!event.shiftKey);
   } else {
@@ -240,10 +243,30 @@ function activeMode(): string {
   return buffer?.mode ?? "dashboard";
 }
 
+/** True for real text fields, including the eshell input and the minibuffer. */
+export function isTextInputTarget(target: EventTarget | null | undefined): boolean {
+  if (!target || typeof HTMLElement === "undefined") return false;
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
+}
+
+/**
+ * Keys that bypass the buffer/major-mode layer even while a text field has
+ * focus. Everything else (a-z, RET, SPC, TAB, C-p/C-n, …) belongs to the field.
+ */
+export function isGlobalLayerToken(token: string): boolean {
+  if (token === "ESC" || token === "C-g" || token === "M-x") return true;
+  if (token === "F1" || token === "F10") return true;
+  return token.startsWith("C-x") || token.startsWith("C-h");
+}
+
 export function dispatchKey(event: KeyEventLike): DispatchResult {
   const state = workspaceStore.getState();
   const token = eventToToken(event);
   if (!token) return "ignored";
+  if (bootStore.getState().phase === "running") return "ignored";
+  const fromTextInput = isTextInputTarget(event.target);
 
   if (state.minibuffer.active) {
     if (token === "C-g") {
@@ -264,6 +287,12 @@ export function dispatchKey(event: KeyEventLike): DispatchResult {
   }
 
   const pending = state.prefixKeys;
+
+  // Text fields own ordinary typing, but an active prefix (C-x …) and the
+  // high-priority global keys still reach Emacs.
+  if (fromTextInput && pending.length === 0 && !isGlobalLayerToken(token)) {
+    return "ignored";
+  }
 
   if (token === "C-g") {
     if (pending.length > 0) {
@@ -291,14 +320,17 @@ export function dispatchKey(event: KeyEventLike): DispatchResult {
       ? [`M-${token}`]
       : [...pending, token];
 
-  const trie = combinedTrieForMode(activeMode());
+  const trie = fromTextInput ? globalTrie : combinedTrieForMode(activeMode());
   const node = lookupTrie(trie, sequence);
 
   if (!node) {
     if (pending.length > 0) {
-      state.pushMessage(`${sequence.join(" ")} is undefined`, "error");
       state.setPrefixKeys([]);
-      return "handled";
+      if (!fromTextInput) {
+        state.pushMessage(`${sequence.join(" ")} is undefined`, "error");
+        return "handled";
+      }
+      return "ignored";
     }
     return "ignored";
   }

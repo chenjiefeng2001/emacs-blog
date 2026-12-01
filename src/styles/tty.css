@@ -1,0 +1,417 @@
+/* ------------------------------------------------------------------ */
+/* TTY frame chrome                                                    */
+/* ------------------------------------------------------------------ */
+
+[data-frame-mode="tty"] .menu-bar {
+  min-height: 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 8px;
+}
+
+[data-frame-mode="tty"] .menu-button {
+  color: var(--fg-dim);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+
+[data-frame-mode="tty"] .menu-button:hover,
+[data-frame-mode="tty"] .menu-button.is-open {
+  background: var(--selection);
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+[data-frame-mode="tty"] .menu-item .command-icon,
+[data-frame-mode="tty"] .buffer-type-icon,
+[data-frame-mode="tty"] .menu-bar .command-icon {
+  display: none;
+}
+
+[data-frame-mode="tty"] .window-split[data-orientation="row"] > .split-handle {
+  flex-basis: 1px;
+  background: var(--border-strong);
+}
+
+[data-frame-mode="tty"] .window-split[data-orientation="column"] > .split-handle {
+  flex-basis: 1px;
+  background: var(--border-strong);
+}
+
+[data-frame-mode="tty"] .split-handle-grip {
+  display: none;
+}
+
+[data-frame-mode="tty"] .mode-line {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  padding-inline: 8px;
+}
+
+[data-frame-mode="tty"] .mode-line-state {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-frame-mode="tty"] .window-fringe {
+  color: var(--fg-faint);
+}
+
+/* ------------------------------------------------------------------ */
+/* Block cursor                                                        */
+/* ------------------------------------------------------------------ */
+
+.block-cursor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 1ch;
+  height: 1.55em;
+  font-family: var(--font-mono);
+  line-height: 1.55em;
+  vertical-align: baseline;
+}
+
+.block-cursor-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 0.01;
+}
+
+.block-cursor-native::selection {
+  background: transparent;
+}
+
+.block-cursor-line {
+  pointer-events: none;
+  white-space: pre;
+  overflow: hidden;
+  width: 100%;
+}
+
+.block-cursor-at {
+  display: inline-block;
+  min-width: 1ch;
+  text-align: center;
+  line-height: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.block-cursor-at.is-solid {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.block-cursor-at.is-hollow {
+  background: transparent;
+  color: transparent;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.block-cursor-composing {
+  border-bottom: 2px solid var(--accent);
+}
+
+.block-cursor-placeholder {
+  color: var(--fg-faint);
+}
+
+/* Minibuffer: the wrapper keeps the old input's flex behaviour. */
+.minibuffer-input.block-cursor {
+  display: inline-flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.55em;
+  color: var(--fg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Eshell                                                              */
+/* ------------------------------------------------------------------ */
+
+.eshell-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size);
+  background: var(--bg);
+}
+
+.eshell-transcript {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px 8px;
+  outline: none;
+  scrollbar-gutter: stable;
+}
+
+.eshell-line {
+  min-height: 1.5em;
+  line-height: 1.5em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.eshell-action {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 2px;
+}
+
+.eshell-action:hover,
+.eshell-action:focus-visible {
+  background: var(--selection);
+  text-decoration-color: currentColor;
+  outline: none;
+}
+
+.eshell-face-default {
+  color: var(--fg);
+}
+.eshell-face-prompt {
+  color: var(--ansi-2);
+}
+.eshell-face-dir {
+  color: var(--ansi-4);
+  font-weight: 700;
+}
+.eshell-face-md {
+  color: var(--ansi-4);
+}
+.eshell-face-org {
+  color: var(--ansi-3);
+}
+.eshell-face-exec {
+  color: var(--ansi-6);
+}
+.eshell-face-error {
+  color: var(--ansi-1);
+}
+.eshell-face-muted {
+  color: var(--fg-faint);
+}
+.eshell-face-accent {
+  color: var(--ansi-6);
+}
+
+.eshell-completions {
+  flex: 0 1 auto;
+  max-height: 28%;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.eshell-completion {
+  color: var(--ansi-4);
+}
+
+.eshell-input-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 6px 14px;
+  border-top: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  cursor: text;
+}
+
+.eshell-prompt {
+  flex: 0 0 auto;
+  color: var(--ansi-2);
+  white-space: nowrap;
+}
+
+.eshell-input.block-cursor {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.55em;
+  color: var(--fg);
+}
+
+.eshell-input-hint {
+  flex: 0 0 auto;
+  color: var(--fg-faint);
+  font-size: 0.68rem;
+  padding-left: 10px;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dashboard MOTD                                                      */
+/* ------------------------------------------------------------------ */
+
+.dash-motd {
+  margin: 10px 16px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--fg-dim);
+}
+
+.dash-motd-prompt {
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+
+.dash-motd-user {
+  color: var(--ansi-2);
+}
+
+.dash-motd-command {
+  color: var(--ansi-6);
+}
+
+.dash-motd-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.dash-motd-stats b {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.dash-motd-date {
+  color: var(--fg-faint);
+}
+
+.dash-motd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.dash-motd-actions button {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--fg-dim);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.dash-motd-actions button:hover {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Boot overlay                                                        */
+/* ------------------------------------------------------------------ */
+
+.boot-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.boot-overlay-frame {
+  width: min(800px, 94vw);
+  font-family: var(--font-mono);
+}
+
+.boot-overlay-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-size: 0.92rem;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.boot-overlay-mark {
+  border: 1px solid var(--accent);
+  padding: 2px 8px;
+  letter-spacing: 0.12em;
+}
+
+.boot-overlay-log {
+  min-height: 15em;
+  margin: 0;
+  color: var(--fg-dim);
+  font-size: 0.8rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.boot-overlay-log::after {
+  content: "";
+}
+
+.boot-overlay-cursor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--fg-faint);
+  font-size: 0.72rem;
+}
+
+.boot-overlay-hint {
+  letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-overlay {
+    transition: none;
+  }
+  .boot-overlay-cursor > .block-cursor-at {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .eshell-transcript {
+    padding: 8px 10px 6px;
+    font-size: 0.82rem;
+  }
+  .eshell-input-row {
+    padding: 6px 10px;
+  }
+  .eshell-input-hint {
+    display: none;
+  }
+  .boot-overlay-log {
+    font-size: 0.68rem;
+    line-height: 1.6;
+  }
+}
