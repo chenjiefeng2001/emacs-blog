@@ -42,6 +42,8 @@ body,
 /* --- Menu bar, the single optional top row ----------------------- */
 
 .menu-bar {
+  position: relative;
+  z-index: 80;
   display: flex;
   align-items: stretch;
   min-height: var(--emacs-line-height);
@@ -51,6 +53,17 @@ body,
   border-bottom: 1px solid var(--fg-faint);
   background: var(--bg-panel);
   gap: 0;
+}
+
+/* The legacy rule scrolled the menu list horizontally, which also clipped
+   every dropdown to the 1-line bar. Let the dropdown escape the bar. */
+.menu-list {
+  display: flex;
+  overflow: visible;
+}
+
+.menu {
+  position: relative;
 }
 
 .menu-button {
@@ -65,26 +78,43 @@ body,
   font: inherit;
   line-height: inherit;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .menu-button:hover,
+.menu-button:focus-visible,
 .menu-button.is-open {
   background: var(--fg);
   color: var(--bg);
   text-decoration: none;
+  outline: none;
 }
 
 .menu-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 100;
+  width: max-content;
+  max-width: min(52ch, calc(100vw - 2ch));
+  max-height: calc(100dvh - var(--emacs-line-height) - 2px);
+  overflow-y: auto;
+  padding: 0;
   border: 1px solid var(--fg-faint);
+  border-radius: 0;
   background: var(--bg);
   color: var(--fg);
+  box-shadow: none;
   font: inherit;
 }
 
 .menu-item {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 4ch;
+  gap: 3ch;
+  width: 100%;
+  min-height: var(--emacs-line-height);
   padding: 0 1ch;
   border: 0;
   background: transparent;
@@ -92,9 +122,17 @@ body,
   font: inherit;
   line-height: var(--emacs-line-height);
   text-align: left;
+  white-space: nowrap;
+}
+
+.menu-item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .menu-item:hover,
+.menu-item:focus,
 .menu-item:focus-visible {
   background: var(--fg);
   color: var(--bg);
@@ -102,16 +140,29 @@ body,
 }
 
 .menu-item-key {
+  flex: 0 0 auto;
   color: var(--fg-faint);
+  white-space: nowrap;
 }
 
-.menu-item:hover .menu-item-key {
+.menu-item:hover .menu-item-key,
+.menu-item:focus .menu-item-key,
+.menu-item:focus-visible .menu-item-key {
   color: var(--bg);
+}
+
+/* Emacs greys out an entry that does not apply to the current buffer. */
+.menu-item:disabled,
+.menu-item:disabled:hover,
+.menu-item:disabled .menu-item-key {
+  background: transparent;
+  color: var(--fg-faint);
+  cursor: default;
 }
 
 .menu-separator {
   height: 1px;
-  margin: 0;
+  margin: 0.25ch 0;
   background: var(--fg-faint);
 }
 

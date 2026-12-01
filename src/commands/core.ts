@@ -165,6 +165,19 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   });
 
   registry.register({
+    name: "menu-bar-open",
+    description: "Open the menu bar and select the first menu (F10)",
+    run() {
+      const prefs = preferenceStore.getState();
+      if (!prefs.menuBarVisible) prefs.setChromeVisible("menuBar", true);
+      // Let React commit a newly shown menu bar before asking it to open.
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("emacs:menu-bar-open"));
+      }, 60);
+    },
+  });
+
+  registry.register({
     name: "toggle-tab-bar",
     description: "Show or hide the plain-text buffer tab line (tab-bar-mode)",
     run() {
@@ -186,7 +199,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
       workspaceStore
         .getState()
         .pushMessage(
-          minimal ? "Menu bar restored" : "Menu bar hidden (F10 or M-x toggle-menu-bar)",
+          minimal ? "Menu bar restored" : "Menu bar hidden (F10 opens it again)",
           "success",
         );
     },
