@@ -6,6 +6,7 @@ import { commandRegistry } from "@/runtime/command/commandRegistry";
 import { ensureHelp, getCurrentBuffer, showBuffer } from "@/runtime/buffer/bufferManager";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { APP } from "@/app/config";
+import { padEndVisual } from "@/utils/displayWidth";
 
 function rows(bindings: KeyBinding[]) {
   return bindings
@@ -52,13 +53,13 @@ export function buildOverviewHelp(): HelpData {
 
   const commands = commandRegistry.list();
   const commandLines = commands.map(
-    (command) => `${command.name.padEnd(32, " ")} ${command.description}`,
+    (command) => `${padEndVisual(command.name, 32)} ${command.description}`,
   );
 
   const sections: HelpSection[] = [
     {
       title: "Essentials",
-      body: "Every command is reachable with M-x (or ESC x). Key sequences here can be clicked in the menu bar too.",
+      body: "Every command is reachable with M-x (or ESC x); the menu bar is only a convenience. Help never depends on it.",
       bindings: rows(essential),
     },
     {
@@ -72,13 +73,13 @@ export function buildOverviewHelp(): HelpData {
       bindings: rows(modeBindings(mode)),
     },
     {
-      title: "Shell & TTY frame",
-      body: "C-x ~ or C-` toggles a 30% bottom eshell drawer. M-x set-startup-style switches between tty-boot, shell-split and eshell-only; M-x toggle-frame-mode flips between emacs -nw and the GUI frame.",
+      title: "Shell & frame",
+      body: "C-x ~ or C-` opens *eshell* below the current window; it is an ordinary buffer, so C-x 0 closes it and C-x 2 / C-x 3 split as usual. M-x set-startup-style switches between eshell, gnu-emacs and eshell-split; M-x toggle-frame-mode flips between emacs -nw and the GUI frame.",
       lines: [
         `eshell              native shell buffer with VFS commands, pipelines and Tab completion`,
-        `toggle-eshell       open or close the 30% bottom drawer (C-x ~ / C-\`)`,
-        `set-startup-style   persist the startup layout (tty-boot, shell-split, eshell-only)`,
-        `toggle-tty-chrome   show or hide the menu and tab chrome in the TTY frame`,
+        `toggle-eshell       open *eshell* below the current window, or close it (C-x ~ / C-\`)`,
+        `set-startup-style   persist the startup buffer (eshell, gnu-emacs, eshell-split)`,
+        `toggle-menu-bar     show or hide the menu bar (F10)`,
         `toggle-frame-mode   switch between the TTY and GUI frame`,
       ],
     },

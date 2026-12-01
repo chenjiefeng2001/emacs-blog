@@ -100,7 +100,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "toggle-theme",
-    description: "Cycle TTY Dark, Emacs Dark, Retro Amber and Phosphor themes",
+    description: "Cycle Modus Vivendi, Modus Operandi and Doom One",
     run() {
       preferenceStore.getState().cycleTheme();
       applyThemeDocument();
@@ -145,12 +145,11 @@ export function registerCoreCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "toggle-title-bar",
-    description: "Show or hide the window title bar",
+    description: "No-op: emacs -nw has no title bar",
     run() {
       const prefs = preferenceStore.getState();
-      const next = !prefs.titleBarVisible;
-      prefs.setChromeVisible("titleBar", next);
-      workspaceStore.getState().pushMessage(`Title bar ${next ? "shown" : "hidden"}`, "info");
+      prefs.setChromeVisible("titleBar", false);
+      workspaceStore.getState().pushMessage("emacs -nw has no title bar", "info");
     },
   });
 
@@ -167,7 +166,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "toggle-tab-bar",
-    description: "Show or hide the buffer tab line",
+    description: "Show or hide the plain-text buffer tab line (tab-bar-mode)",
     run() {
       const prefs = preferenceStore.getState();
       const next = !prefs.tabLineVisible;
@@ -178,16 +177,16 @@ export function registerCoreCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "toggle-frame-chrome",
-    description: "Toggle a minimal emacs -nw frame (title and menu bars)",
+    description: "Toggle the menu bar (the only optional frame chrome)",
     run() {
       const prefs = preferenceStore.getState();
       const minimal = !prefs.titleBarVisible && !prefs.menuBarVisible;
-      prefs.setChromeVisible("titleBar", minimal);
+      prefs.setChromeVisible("titleBar", false);
       prefs.setChromeVisible("menuBar", minimal);
       workspaceStore
         .getState()
         .pushMessage(
-          minimal ? "Frame chrome restored" : "Minimal frame: title and menu bars hidden",
+          minimal ? "Menu bar restored" : "Menu bar hidden (F10 or M-x toggle-menu-bar)",
           "success",
         );
     },
@@ -195,7 +194,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "open-dashboard",
-    description: "Open the dashboard",
+    description: "Open the *GNU Emacs* welcome buffer",
     run() {
       const id = ensureDashboard();
       workspaceStore.getState().patchBuffer(id, { cursor: 0 });

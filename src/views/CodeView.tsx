@@ -5,8 +5,6 @@ import { loadCode, type CodeFileData } from "@/content/contentLoader";
 import { publicAssetUrl } from "@/content/base";
 import { formatBytes, formatModified } from "@/features/directory";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
-import { ExternalLink } from "lucide-react";
-import { CommandIcon } from "@/components/Icon";
 
 export function CodeView({ buffer, focused }: { buffer: AppBuffer; focused: boolean }) {
   const [code, setCode] = useState<CodeFileData | null>(null);
@@ -44,34 +42,35 @@ export function CodeView({ buffer, focused }: { buffer: AppBuffer; focused: bool
 
   return (
     <div className="view code-view">
-      <header className="view-header">
-        <div>
-          <h2 className="view-title">{buffer.name}</h2>
-          <p className="view-subtitle">
-            {code?.language ?? buffer.asset?.language ?? "text"} ·{" "}
-            {formatBytes(node?.size)} · {formatModified(node?.modified)} ·{" "}
-            <code>{buffer.path}</code>
-          </p>
-        </div>
-        <div className="view-actions">
-          <button type="button" onClick={() => runCommand("toggle-code-wrap")}>
-            <CommandIcon command="toggle-code-wrap" />
-            {wrap ? "No wrap" : "Wrap"}
+      <div className="view-header">
+        <span className="view-title">{buffer.name}</span>
+        <span className="view-subtitle">
+          {code?.language ?? buffer.asset?.language ?? "text"} · {formatBytes(node?.size)} ·{" "}
+          {formatModified(node?.modified)} · {buffer.path}
+        </span>
+        <span className="view-actions">
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("toggle-code-wrap")}
+          >
+            [{wrap ? "no wrap" : "wrap"}]
           </button>
-          <button type="button" onClick={() => runCommand("copy-code")}>
-            <CommandIcon command="copy-code" />
-            Copy
+          <button type="button" className="emacs-text-button" onClick={() => runCommand("copy-code")}>
+            [copy]
           </button>
-          <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
-            <CommandIcon icon={ExternalLink} />
-            Raw file
+          <a className="emacs-text-button" href={url} target="_blank" rel="noopener noreferrer">
+            [raw]
           </a>
-          <button type="button" onClick={() => runCommand("kill-this-buffer")}>
-            <CommandIcon command="kill-this-buffer" />
-            Close
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("kill-this-buffer")}
+          >
+            [close]
           </button>
-        </div>
-      </header>
+        </span>
+      </div>
 
       {error && <div className="inline-error">{error}</div>}
       {!code && !error && <div className="loading-row">Loading highlighted source…</div>}
@@ -83,13 +82,10 @@ export function CodeView({ buffer, focused }: { buffer: AppBuffer; focused: bool
         />
       )}
 
-      <footer className="view-footer">
-        <span>
-          {code ? `${code.lines} line(s) · ${code.language}` : "—"} ·{" "}
-          <kbd>w</kbd> wrap · <kbd>q</kbd> close
-        </span>
-        <span>Highlighted at build time with Shiki</span>
-      </footer>
+      <div className="view-footer">
+        <span>{code ? `${code.lines} line(s) · ${code.language}` : "—"}</span>
+        <span>w wrap · q close · raw opens the file</span>
+      </div>
     </div>
   );
 }

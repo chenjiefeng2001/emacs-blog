@@ -1,25 +1,20 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { AppBuffer, GraphNode } from "@/shared/types";
-import { runCommand } from "@/app/runCommand";
 import { displayGraphNodes, graphForBuffer, selectedGraphNode } from "@/features/graph";
 import { layoutGraph } from "@/features/graphLayout";
 import { openRoutePath } from "@/runtime/buffer/bufferManager";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { EmacsLine } from "@/components/emacs/EmacsLine";
-import { Play } from "lucide-react";
-import { CommandIcon } from "@/components/Icon";
+import { runCommand } from "@/app/runCommand";
 
-const PALETTE = [
-  "#8fbcbb", "#a3be8c", "#88c0d0", "#ebcb8b", "#b48ead",
-  "#d08770", "#81a1c1", "#5e81ac", "#c9827a", "#a3a3a3",
-];
+const ANSI = ["--ansi-0", "--ansi-1", "--ansi-2", "--ansi-3", "--ansi-4", "--ansi-5", "--ansi-6", "--ansi-7"];
 
 function colorForCategory(category: string): string {
   let hash = 0;
   for (let index = 0; index < category.length; index += 1) {
     hash = (hash * 31 + category.charCodeAt(index)) >>> 0;
   }
-  return PALETTE[hash % PALETTE.length];
+  return `var(${ANSI[hash % ANSI.length]})`;
 }
 
 function truncate(text: string, limit = 26): string {
@@ -75,43 +70,47 @@ export function GraphView({
 
   return (
     <div className="view graph-view">
-      <header className="view-header">
-        <div>
-          <h2 className="view-title">Relationship Graph</h2>
-          <p className="view-subtitle">
-            {subset.nodes.length} node(s) · {subset.edges.length} link(s)
-            {data.focusRoute ? ` · focused on ${data.focusRoute}` : " · whole garden"}
-          </p>
-        </div>
-        <div className="view-actions">
-          <button type="button" onClick={() => runCommand("open-graph")}>
-            <CommandIcon command="open-graph" />
-            Whole graph
+      <div className="view-header">
+        <span className="view-title">Relationship Graph</span>
+        <span className="view-subtitle">
+          {subset.nodes.length} node(s) · {subset.edges.length} link(s)
+          {data.focusRoute ? ` · focused on ${data.focusRoute}` : " · whole garden"}
+        </span>
+        <span className="view-actions">
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("open-graph")}
+          >
+            [whole graph]
           </button>
           <button
             type="button"
+            className="emacs-text-button"
             onClick={() => runCommand("graph-focus-selected")}
             disabled={!selected}
           >
-            <CommandIcon command="graph-focus-selected" />
-            Focus selected
+            [focus selected]
           </button>
           <button
             type="button"
+            className="emacs-text-button"
             onClick={() => {
               if (selected) openRoutePath(selected.route);
             }}
             disabled={!selected}
           >
-            <CommandIcon icon={Play} />
-            Open selected
+            [open selected]
           </button>
-          <button type="button" onClick={() => runCommand("kill-this-buffer")}>
-            <CommandIcon command="kill-this-buffer" />
-            Close
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("kill-this-buffer")}
+          >
+            [close]
           </button>
-        </div>
-      </header>
+        </span>
+      </div>
 
       <div className="graph-layout">
         <div className="graph-canvas-wrap">
@@ -245,38 +244,30 @@ export function GraphView({
 
           {selected && (
             <div className="graph-details">
-              <h3>{selected.title}</h3>
-              <p>
-                {selected.format === "org" ? "Org note" : "Markdown article"} ·{" "}
-                {selected.category} · {selected.degree} connection(s)
-              </p>
+              <div className="emacs-section-title">{selected.title}</div>
+              <div>
+                {selected.format === "org" ? "Org note" : "Markdown article"} · {selected.category} ·{" "}
+                {selected.degree} connection(s)
+              </div>
               {selected.tags.length > 0 && (
-                <div className="tag-cloud">
-                  {selected.tags.map((tag) => (
-                    <span className="tag-chip tag-chip-sm" key={tag}>
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
+                <div className="graph-tags">{selected.tags.map((tag) => `#${tag}`).join(" ")}</div>
               )}
               <button
                 type="button"
-                className="btn btn-primary"
+                className="emacs-text-button"
                 onClick={() => openRoutePath(selected.route)}
               >
-                Open {selected.title}
+                [open {selected.title}]
               </button>
             </div>
           )}
         </aside>
       </div>
 
-      <footer className="view-footer">
-        <span>
-          <kbd>n</kbd>/<kbd>p</kbd> select · <kbd>RET</kbd> open · <kbd>q</kbd> close
-        </span>
+      <div className="view-footer">
+        <span>n/p select · RET open · q close</span>
         <span>Edges come from resolved internal links and wiki/Org links</span>
-      </footer>
+      </div>
     </div>
   );
 }

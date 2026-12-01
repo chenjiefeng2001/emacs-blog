@@ -3,7 +3,7 @@
  *
  * `String.length` counts code units, but a terminal cell is one half-width
  * character. A Han character occupies two cells, combining marks occupy zero.
- * Every TTY-aligned surface (ls -l, neofetch, the dashboard table, completions)
+ * Every TTY-aligned surface (Dired, *Buffer List*, completions, TODO counts)
  * uses these helpers instead of `padEnd`/`slice`.
  */
 

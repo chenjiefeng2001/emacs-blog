@@ -6,7 +6,6 @@ import {
   type CommandDefinition,
 } from "@/runtime/command/commandRegistry";
 import { cancelMinibuffer } from "@/runtime/minibuffer/minibufferManager";
-import { bootStore } from "@/runtime/boot/bootStore";
 import { defaultKeymap, prefixLabels, ESCAPE_KEY } from "./defaultKeymap";
 import { getModeDefinition, MODES } from "@/runtime/mode/modes";
 import type { DispatchResult, KeyBinding, KeyEventLike } from "./keymapTypes";
@@ -265,7 +264,6 @@ export function dispatchKey(event: KeyEventLike): DispatchResult {
   const state = workspaceStore.getState();
   const token = eventToToken(event);
   if (!token) return "ignored";
-  if (bootStore.getState().phase === "running") return "ignored";
   const fromTextInput = isTextInputTarget(event.target);
 
   if (state.minibuffer.active) {

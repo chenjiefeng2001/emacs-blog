@@ -148,6 +148,10 @@ export interface ListingItem {
   route?: string;
   path?: string;
   meta?: string;
+  /** Classic Buffer List columns (`CRM Buffer Size Mode File`). */
+  size?: number;
+  mode?: string;
+  file?: string;
   action?:
     | { type: "category" | "tag" | "search"; value: string }
     | { type: "buffer"; value: string };
@@ -158,6 +162,8 @@ export interface ListingData {
   subtitle?: string;
   items: ListingItem[];
   cursor: number;
+  /** Marked items in the buffer list (classic Dired-style `d` marks). */
+  marks?: string[];
   emptyText?: string;
 }
 
@@ -244,7 +250,7 @@ export interface ShellBufferData {
   transcript: ShellOutputLine[];
 }
 
-export type StartupStyle = "tty-boot" | "shell-split" | "eshell-only";
+export type StartupStyle = "eshell" | "gnu-emacs" | "eshell-split";
 export type FrameMode = "tty" | "gui";
 
 export interface AppBuffer {
@@ -368,16 +374,13 @@ export interface BuildInfo {
 }
 
 export const THEMES: ThemeName[] = [
-  { name: "tty-dark", label: "TTY Dark", kind: "dark" },
-  { name: "emacs-dark", label: "Emacs Dark", kind: "dark" },
-  { name: "emacs-light", label: "Emacs Light", kind: "light" },
-  { name: "solarized-dark", label: "Solarized Dark", kind: "dark" },
-  { name: "retro-amber", label: "Retro Amber", kind: "dark" },
-  { name: "phosphor", label: "Phosphor Green", kind: "dark" },
+  { name: "modus-vivendi", label: "Modus Vivendi", kind: "dark" },
+  { name: "modus-operandi", label: "Modus Operandi", kind: "light" },
+  { name: "doom-one", label: "Doom One", kind: "dark" },
 ];
 
 export const SPECIAL_BUFFER_NAMES = {
-  dashboard: "*Dashboard*",
+  dashboard: "*GNU Emacs*",
   messages: "*Messages*",
   help: "*Help*",
   bufferList: "*Buffer List*",

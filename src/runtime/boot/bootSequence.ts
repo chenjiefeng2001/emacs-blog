@@ -4,21 +4,13 @@ import { preferenceStore } from "@/stores/preferenceStore";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { recentPosts } from "@/content/selectors";
 import { currentRoute } from "@/runtime/url/urlSync";
-import { bootStore } from "./bootStore";
 
 export interface BootSequenceOptions {
   /** Time already spent loading content, measured by bootstrap. */
   loadMs: number;
-  /** Direct article/directory URLs skip the animation entirely. */
+  /** Direct article/directory URLs still log, but never announce an animation. */
   deepLink?: boolean;
 }
-
-const MIN_ANIMATION_MS = 420;
-const LINE_INTERVAL_MS = 34;
-
-let activeTimer: ReturnType<typeof setTimeout> | null = null;
-let skipCurrent: (() => void) | null = null;
-let skipRequested = false;
 
 function nodeCount(node: FileNode | null): number {
   if (!node) return 0;
@@ -43,7 +35,7 @@ function plural(count: number, singular: string, pluralForm = `${singular}s`): s
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
-/** Boot log lines derived from real build data, never a fake spinner. */
+/** Startup log lines derived from real build data. No spinner, no overlay. */
 export function buildBootLines(deepLink = false): string[] {
   const state = workspaceStore.getState();
   const build = state.build;
@@ -59,134 +51,35 @@ export function buildBootLines(deepLink = false): string[] {
   const recent = recentPosts(state.posts, 1)[0];
 
   const lines = [
-    ";; GNU Emacs 29.1 (web) — digital-garden-tty 2.0",
-    `;; reading /posts.json         ${plural(posts, "article")}, ${drafts} draft(s)`,
-    `;; reading /filesystem.json    ${plural(directories, "directory", "directories")}, ${nodes} node(s)`,
-    `;; reading /search-index.json  ${docs} document(s) indexed`,
-    `;; org/todo scan               ${todos} open TODO(s), ${graphEdges} graph edge(s)`,
-    `;; startup style: ${prefs.startupStyle} · frame: ${prefs.frameMode}`,
-    ";; mounting buffers, windows and keymaps…",
+    `Loading /posts.json... done (${plural(posts, "article")}, ${drafts} draft(s))`,
+    `Loading /filesystem.json... done (${plural(directories, "directory", "directories")}, ${nodes} node(s))`,
+    `Loading /search-index.json... done (${docs} document(s) indexed)`,
+    `Org/todo scan... done (${todos} open TODO(s), ${graphEdges} graph edge(s))`,
+    `Startup buffer: ${prefs.startupStyle} · frame: ${prefs.frameMode}`,
   ];
 
-  if (recent) lines.push(`;; latest article: ${recent.title}`);
-  if (deepLink) {
-    lines.push(";; deep link detected — skipping the boot animation for readers");
-  }
-  lines.push(";; ready — M-x for commands, C-x ~ for the eshell drawer");
+  if (recent) lines.push(`Latest article: ${recent.title}`);
+  if (deepLink) lines.push("Deep link: opening the requested buffer directly");
+  lines.push("Ready. M-x runs commands; C-h C-h opens help; C-g cancels.");
   return lines;
 }
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    skipCurrent = resolve;
-    activeTimer = setTimeout(() => {
-      activeTimer = null;
-      skipCurrent = null;
-      resolve();
-    }, ms);
-  });
-}
-
-/** Skip the animation from a key, click or wheel event. */
-export function skipBoot(): void {
-  if (bootStore.getState().phase !== "running") return;
-  skipRequested = true;
-  if (activeTimer) {
-    clearTimeout(activeTimer);
-    activeTimer = null;
-  }
-  skipCurrent?.();
-  skipCurrent = null;
-}
-
-function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
-
 /**
- * Play the startup log, then resolve. The overlay is purely visual: content is
- * already loaded and the window tree already exists underneath.
+ * Write the startup log into *Messages* and return immediately. Emacs starts
+ * instantly, so there is deliberately no animated splash: the echo area only
+ * shows the final line, while the full log stays available in *Messages*.
  */
 export async function runBootSequence(options: BootSequenceOptions): Promise<void> {
-  skipRequested = false;
   const startedAt = performance.now();
   const deepLink = options.deepLink ?? isDeepLink();
-  const reduced = prefersReducedMotion();
-  const finish = (phase: "done" | "skipped") => {
-    const state = bootStore.getState();
-    state.setPhase(phase, {
-      endedAt: performance.now(),
-      lines: state.lines,
-    });
-  };
-
   const lines = buildBootLines(deepLink);
-  bootStore.getState().setPhase("running", {
-    lines: [],
-    startedAt,
-    endedAt: null,
-    deepLink,
-  });
+  const state = workspaceStore.getState();
 
-  if (deepLink || reduced) {
-    // No animation for search-engine traffic or requested reduced motion:
-    // log the whole sequence at once and get out of the reader's way.
-    bootStore.getState().setPhase("skipped", {
-      lines,
-      startedAt,
-      endedAt: performance.now(),
-      deepLink,
-    });
-    logBoot(options.loadMs, performance.now() - startedAt, "skipped", deepLink);
-    return;
-  }
-
-  for (const line of lines) {
-    if (skipRequested) break;
-    bootStore.getState().addLine(line);
-    await wait(LINE_INTERVAL_MS);
-    if (skipRequested) break;
-  }
-
-  const elapsed = performance.now() - startedAt;
-  if (!skipRequested && elapsed < MIN_ANIMATION_MS) {
-    await wait(MIN_ANIMATION_MS - elapsed);
-  }
-
-  finish(skipRequested ? "skipped" : "done");
-  logBoot(
-    options.loadMs,
-    performance.now() - startedAt,
-    skipRequested ? "skipped" : "done",
-    deepLink,
+  for (const line of lines) state.pushMessage(line, "info");
+  state.pushMessage(
+    `[boot] ${APP.title}: content ${Math.round(options.loadMs)}ms · log ${Math.round(
+      performance.now() - startedAt,
+    )}ms · ${lines.length} line(s)${deepLink ? " · deep-link" : ""}`,
+    "info",
   );
-}
-
-function logBoot(
-  loadMs: number,
-  bootMs: number,
-  phase: "done" | "skipped",
-  deepLink: boolean,
-): void {
-  const lines = bootStore.getState().lines;
-  const summary = `${lines.length} log line(s)`;
-  workspaceStore
-    .getState()
-    .pushMessage(
-      `[boot] ${APP.title}: content ${Math.round(loadMs)}ms · ${phase} boot ${Math.round(bootMs)}ms · ${summary}${deepLink ? " · deep-link" : ""}`,
-      "info",
-    );
-}
-
-/** Reset module-level skip state; used by tests and a full workspace reset. */
-export function resetBootRuntime(): void {
-  if (activeTimer) clearTimeout(activeTimer);
-  activeTimer = null;
-  skipCurrent = null;
-  skipRequested = false;
-  bootStore.getState().reset();
 }

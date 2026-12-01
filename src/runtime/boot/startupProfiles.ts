@@ -11,12 +11,13 @@ import {
   splitActiveWindow,
 } from "@/runtime/window/windowManager";
 
-export const STARTUP_STYLES: StartupStyle[] = ["tty-boot", "shell-split", "eshell-only"];
+/** The three native startup profiles, named after `initial-buffer-choice`. */
+export const STARTUP_STYLES: StartupStyle[] = ["eshell", "gnu-emacs", "eshell-split"];
 
 export const STARTUP_STYLE_LABELS: Record<StartupStyle, string> = {
-  "tty-boot": "Boot into *Dashboard* (classic Emacs)",
-  "shell-split": "Dashboard above, eshell drawer below",
-  "eshell-only": "Land directly in *eshell*",
+  eshell: "Land in *eshell* (emacs -nw -f eshell)",
+  "gnu-emacs": "Land in the *GNU Emacs* welcome buffer",
+  "eshell-split": "*GNU Emacs* above, *eshell* below (split-window-below)",
 };
 
 export function isStartupStyle(value: string): value is StartupStyle {
@@ -32,12 +33,12 @@ function leaf(bufferId: string, id = nextWindowId()): LeafWindow {
   };
 }
 
-function dashboardAboveShell(dashboardId: string, shellId: string): SplitWindow {
+function splitHalf(dashboardId: string, shellId: string): SplitWindow {
   return {
     kind: "split",
     id: `split-${nextWindowId()}`,
     orientation: "column",
-    ratio: 0.7,
+    ratio: 0.5,
     children: [leaf(dashboardId), leaf(shellId)],
   };
 }
@@ -45,20 +46,19 @@ function dashboardAboveShell(dashboardId: string, shellId: string): SplitWindow 
 /** Apply one of the three startup layouts to the current frame. */
 export function applyStartupLayout(style: StartupStyle): void {
   const state = workspaceStore.getState();
-  const dashboard = ensureDashboard();
 
-  if (style === "eshell-only") {
+  if (style === "eshell") {
     setSingleWindow(ensureEshell());
     return;
   }
-  if (style === "shell-split") {
+  if (style === "eshell-split") {
     const shell = ensureEshell();
-    const windows = dashboardAboveShell(dashboard, shell);
+    const windows = splitHalf(ensureDashboard(), shell);
     state.setWindows(windows);
     state.setFocusedWindow(windows.children[1].id);
     return;
   }
-  setSingleWindow(dashboard);
+  setSingleWindow(ensureDashboard());
 }
 
 export function setStartupStyleWithLayout(style: StartupStyle): void {
@@ -103,10 +103,11 @@ function setLeafBuffer(node: WindowNode, id: string, bufferId: string): WindowNo
 }
 
 /**
- * `C-x ~` / `M-x toggle-eshell`: open a 30% bottom drawer, or close it when it
- * is already visible. The drawer is a normal split with a normal buffer.
+ * `C-x ~` / `M-x eshell`: open *eshell* with the standard `split-window-below`
+ * (a normal split at 50%), or close the shell window when it already exists.
+ * There is no drawer: every window is a peer and owns its mode line.
  */
-export function toggleEshellDrawer(): void {
+export function toggleEshellSplit(): void {
   const state = workspaceStore.getState();
   const shellId = ensureEshell();
   const leaves = listLeaves(state.windows);
@@ -117,7 +118,7 @@ export function toggleEshellDrawer(): void {
   if (existing) {
     if (leaves.length === 1) {
       setSingleWindow(ensureDashboard());
-      state.pushMessage("Closed the eshell drawer", "success");
+      state.pushMessage("Closed *eshell*", "success");
       return;
     }
     const windows = deleteLeaf(state.windows, existing.id);
@@ -126,12 +127,12 @@ export function toggleEshellDrawer(): void {
     const nextFocus =
       findLeaf(windows, state.focusedWindowId)?.id ?? listLeaves(windows)[0]?.id ?? "win-1";
     state.setFocusedWindow(nextFocus);
-    state.pushMessage("Closed the eshell drawer", "success");
+    state.pushMessage("Closed *eshell*", "success");
     return;
   }
 
   if (state.windows.kind === "leaf") {
-    const windows = dashboardAboveShell(state.windows.bufferId, shellId);
+    const windows = splitHalf(state.windows.bufferId, shellId);
     state.setWindows(windows);
     state.setFocusedWindow(windows.children[1].id);
   } else {
@@ -140,9 +141,9 @@ export function toggleEshellDrawer(): void {
     const focused = current.focusedWindowId;
     const parent = findParentSplitId(current.windows, focused);
     const windows = parent
-      ? withRatio(setLeafBuffer(current.windows, focused, shellId), parent, 0.7)
+      ? withRatio(setLeafBuffer(current.windows, focused, shellId), parent, 0.5)
       : setLeafBuffer(current.windows, focused, shellId);
     current.setWindows(windows);
   }
-  state.pushMessage("Eshell drawer: C-x ~ or M-x toggle-eshell to close", "success");
+  state.pushMessage("Eshell opened below the current window", "success");
 }

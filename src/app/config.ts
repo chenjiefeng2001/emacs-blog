@@ -4,7 +4,7 @@ export const APP = {
   author: "Your Name",
   description:
     "A keyboard-driven personal knowledge environment: an Emacs-inspired blog that runs entirely in the browser.",
-  emacsVersion: "GNU Emacs 29.1 (web)",
+  emacsVersion: "GNU Emacs 29.1",
   repository: "your-username/emacs-blog",
   firstVisitKey: "emacs-blog:seen:v1",
 } as const;

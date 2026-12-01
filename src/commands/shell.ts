@@ -12,7 +12,7 @@ import {
   isStartupStyle,
   setStartupStyleWithLayout,
   STARTUP_STYLES,
-  toggleEshellDrawer,
+  toggleEshellSplit,
 } from "@/runtime/boot/startupProfiles";
 import { clearEshell } from "@/runtime/shell/eshell";
 import { findLeaf, focusWindow, listLeaves } from "@/runtime/window/windowManager";
@@ -42,9 +42,9 @@ export function registerShellCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "toggle-eshell",
-    description: "Open or close the 30% bottom eshell drawer (C-x ~)",
+    description: "Open *eshell* below the current window, or close it (C-x ~)",
     run() {
-      toggleEshellDrawer();
+      toggleEshellSplit();
     },
   });
 
@@ -83,11 +83,11 @@ export function registerShellCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "set-startup-style",
-    description: "Choose the startup layout (tty-boot, shell-split, eshell-only)",
+    description: "Choose the startup buffer (eshell, gnu-emacs, eshell-split)",
     args: [
       {
         name: "style",
-        prompt: "Startup style (tty-boot, shell-split, eshell-only): ",
+        prompt: "Startup buffer (eshell, gnu-emacs, eshell-split): ",
         kind: "text",
         allowCustom: true,
       },
@@ -126,16 +126,16 @@ export function registerShellCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "toggle-tty-chrome",
-    description: "Show or hide title, menu and tab chrome for the TTY frame",
+    description: "Show or hide the menu bar (the only optional frame chrome)",
     run() {
       const prefs = preferenceStore.getState();
-      const show = !(prefs.menuBarVisible && prefs.tabLineVisible);
+      const show = !(prefs.menuBarVisible || prefs.tabLineVisible);
       prefs.setChromeVisible("titleBar", false);
       prefs.setChromeVisible("menuBar", show);
-      prefs.setChromeVisible("tabLine", show);
+      prefs.setChromeVisible("tabLine", false);
       workspaceStore
         .getState()
-        .pushMessage(`TTY chrome ${show ? "shown" : "hidden"}`, "success");
+        .pushMessage(`Menu bar ${show ? "shown" : "hidden"}`, "success");
     },
   });
 
@@ -146,7 +146,7 @@ export function registerShellCommands(registry: CommandRegistry): void {
       const prefs = preferenceStore.getState();
       const next = prefs.frameMode === "tty" ? "gui" : "tty";
       prefs.setFrameMode(next);
-      prefs.setChromeVisible("titleBar", next === "gui");
+      prefs.setChromeVisible("titleBar", false);
       applyThemeDocument();
       workspaceStore
         .getState()

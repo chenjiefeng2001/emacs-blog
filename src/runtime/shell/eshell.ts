@@ -13,14 +13,13 @@ export function shellCwdLabel(cwd: string): string {
 }
 
 export function shellPrompt(cwd: string): string {
-  return `guest@garden:${shellCwdLabel(cwd)}$`;
+  return `${shellCwdLabel(cwd)} $ `;
 }
 
 function promptLine(cwd: string, command: string): ShellOutputLine {
   return shellLine([
-    { text: "guest@garden", face: "prompt" },
-    { text: `:${shellCwdLabel(cwd)}`, face: "dir" },
-    { text: "$ ", face: "prompt" },
+    { text: shellCwdLabel(cwd), face: "dir" },
+    { text: " $ ", face: "prompt" },
     { text: command, face: "exec" },
   ]);
 }
@@ -97,7 +96,7 @@ export function openEshellBuffer(): string {
 export function resetEshellTranscript(bufferId: string, transcript: ShellOutputLine[]): void {
   const state = workspaceStore.getState();
   state.patchBuffer(bufferId, {
-    shell: { cwd: "/", transcript },
+    shell: { cwd: "/blog", transcript },
   });
 }
 

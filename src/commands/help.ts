@@ -2,6 +2,7 @@ import type { CommandRegistry } from "@/runtime/command/commandRegistry";
 import type { HelpData, HelpSection } from "@/shared/types";
 import { getCurrentBuffer, ensureHelp, showBuffer } from "@/runtime/buffer/bufferManager";
 import { getModeDefinition } from "@/runtime/mode/modes";
+import { padEndVisual } from "@/utils/displayWidth";
 import {
   allBindingsForMode,
   bindingForCommand,
@@ -24,7 +25,7 @@ function openData(data: HelpData) {
 
 function suggestionLines(suggestions: Array<{ token: string; description: string }>) {
   return suggestions.map(
-    (entry) => `${entry.token.padEnd(4, " ")} ${entry.description || "(prefix)"}`,
+    (entry) => `${padEndVisual(entry.token, 4)} ${entry.description || "(prefix)"}`,
   );
 }
 
@@ -157,7 +158,7 @@ export function registerHelpCommands(registry: CommandRegistry): void {
           {
             title: "Commands",
             lines: matches.map(
-              (command) => `${command.name.padEnd(32, " ")} ${command.description}`,
+              (command) => `${padEndVisual(command.name, 32)} ${command.description}`,
             ),
           },
         ],

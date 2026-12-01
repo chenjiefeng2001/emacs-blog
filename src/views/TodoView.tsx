@@ -13,7 +13,6 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
-import { CommandIcon } from "@/components/Icon";
 
 export function TodoView({
   buffer,
@@ -64,9 +63,9 @@ export function TodoView({
       },
       {
         content: todo.deadline
-          ? `⏰ ${todo.deadline}`
+          ? `DUE ${todo.deadline}`
           : todo.scheduled
-            ? `▶ ${todo.scheduled}`
+            ? `SCH ${todo.scheduled}`
             : "",
         width: "12ch",
         className: "todo-date",
@@ -76,29 +75,35 @@ export function TodoView({
 
   return (
     <div className="view todo-view">
-      <header className="view-header">
-        <div>
-          <h2 className="view-title">*TODO*</h2>
-          <p className="view-subtitle">
-            {todos.length} task(s) across Org notes · {openCount} open · {localCount} local
-            override(s)
-          </p>
-        </div>
-        <div className="view-actions">
-          <button type="button" onClick={() => runCommand("toggle-todo")}>
-            <CommandIcon command="toggle-todo" />
-            Toggle selected
+      <div className="view-header">
+        <span className="view-title">*TODO*</span>
+        <span className="view-subtitle">
+          {todos.length} task(s) across Org notes · {openCount} open · {localCount} local override(s)
+        </span>
+        <span className="view-actions">
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("toggle-todo")}
+          >
+            [toggle]
           </button>
-          <button type="button" onClick={() => runCommand("clear-todo-overrides")}>
-            <CommandIcon command="clear-todo-overrides" />
-            Clear overrides
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("clear-todo-overrides")}
+          >
+            [clear overrides]
           </button>
-          <button type="button" onClick={() => runCommand("kill-this-buffer")}>
-            <CommandIcon command="kill-this-buffer" />
-            Close
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("kill-this-buffer")}
+          >
+            [close]
           </button>
-        </div>
-      </header>
+        </span>
+      </div>
 
       <div className="todo-filters" aria-label="TODO filters">
         {TODO_FILTERS.map((state) => (
@@ -124,13 +129,13 @@ export function TodoView({
         }
       />
 
-      <footer className="view-footer">
+      <div className="view-footer">
         <span>n/p move · RET open · t toggle · f filter · c clear</span>
         <span>
           Local overrides never modify the Git source
           {localCount > 0 ? ` · ${localCount} active` : ""}
         </span>
-      </footer>
+      </div>
     </div>
   );
 }

@@ -5,18 +5,20 @@ import { getVirtualFilesystem, hasVirtualFilesystem } from "@/runtime/filesystem
 import { workspaceStore } from "@/stores/workspaceStore";
 import { preferenceStore } from "@/stores/preferenceStore";
 import { applyThemeDocument } from "@/stores/session";
-import { ensurePathBuffer, showBuffer } from "@/runtime/buffer/bufferManager";
+import { ensurePathBuffer, ensureBufferList, showBuffer } from "@/runtime/buffer/bufferManager";
 import { listLeaves, showBufferInWindow } from "@/runtime/window/windowManager";
 import { searchPosts } from "@/content/contentLoader";
 import { tagCounts } from "@/content/selectors";
 import { formatBytes } from "@/features/directory";
 import { padEndVisual, padStartVisual } from "@/utils/displayWidth";
+import { APP } from "@/app/config";
 import {
   isStartupStyle,
   setStartupStyleWithLayout,
 } from "@/runtime/boot/startupProfiles";
 import type { ShellCommandMeta } from "./shellTypes";
-import { GARDEN_LOGO, shellBlank, shellLine, shellText, transcriptText } from "./shellLines";
+import { shellBlank, shellLine, shellText, transcriptText } from "./shellLines";
+import { commandRegistry, getCommandContext } from "@/runtime/command/commandRegistry";
 
 export interface CommandOutcome {
   lines: ShellOutputLine[];
@@ -54,9 +56,11 @@ const BUILTINS: ShellCommandMeta[] = [
   { name: "bookmarks", description: "List saved bookmarks" },
   { name: "recent", description: "List recently read articles" },
   { name: "theme", description: "Show or switch a theme", usage: "theme [name]" },
-  { name: "startup", description: "Show or switch the startup style", usage: "startup [style]" },
-  { name: "neofetch", description: "Print a garden system card" },
-  { name: "gardenfetch", description: "Alias for neofetch" },
+  { name: "startup", description: "Show or switch the startup buffer", usage: "startup [style]" },
+  { name: "emacs-version", description: "Print the Emacs version" },
+  { name: "list-buffers", description: "Open the *Buffer List* buffer" },
+  { name: "switch-to-buffer", description: "Switch to a named buffer", usage: "switch-to-buffer <name>" },
+  { name: "org-agenda", description: "Open the Org TODO agenda" },
   { name: "echo", description: "Print its arguments", usage: "echo <text>" },
   { name: "which", description: "Resolve a command name", usage: "which <command>" },
   { name: "vi", description: "A friendly easter egg", usage: "vi <file>" },
@@ -68,7 +72,7 @@ const ALIASES: Record<string, string> = {
   ll: "ls",
   "find-file": "open",
   emacs: "open",
-  gardenfetch: "neofetch",
+  "org-agenda": "todos",
   vi: "open",
   vim: "open",
 };
@@ -78,7 +82,9 @@ export function shellCommandMeta(): ShellCommandMeta[] {
 }
 
 export function shellCommandNames(): string[] {
-  return BUILTINS.map((entry) => entry.name);
+  const names = new Set(BUILTINS.map((entry) => entry.name));
+  for (const command of commandRegistry.list()) names.add(command.name);
+  return [...names].sort();
 }
 
 /** Split a command line on unquoted pipes. */
@@ -622,47 +628,12 @@ async function runStartup(args: string[]): Promise<CommandOutcome> {
   if (!args[0]) {
     return output([
       shellText(`startup: ${prefs.startupStyle}`, "accent"),
-      shellText("available: tty-boot, shell-split, eshell-only", "muted"),
+      shellText("available: eshell, gnu-emacs, eshell-split", "muted"),
     ]);
   }
   if (!isStartupStyle(args[0])) return errorLine(`startup: unknown style: ${args[0]}`);
   setStartupStyleWithLayout(args[0]);
-  return output([shellText(`Startup style: ${args[0]}`, "accent")]);
-}
-
-function runNeofetch(): CommandOutcome {
-  const state = workspaceStore.getState();
-  const prefs = preferenceStore.getState();
-  const posts = state.posts.length;
-  const openTodos = state.todos.filter((todo) => todo.state !== "DONE").length;
-  const edges = state.graph?.edges.length ?? 0;
-  const logo = GARDEN_LOGO.split("\n");
-  const info = [
-    `guest@garden`,
-    `-----------------`,
-    `OS: digital-garden-tty 2.0`,
-    `Host: ${state.build?.base ?? "/"}`,
-    `Kernel: x86_64-web-wasm`,
-    `Uptime: this browser session`,
-    `Shell: eshell (native)`,
-    `Theme: ${prefs.theme}`,
-    `Startup: ${prefs.startupStyle}`,
-    `Articles: ${posts}`,
-    `Open TODOs: ${openTodos}`,
-    `Graph edges: ${edges}`,
-    `Packages: React, Vite, uniorg, MiniSearch`,
-  ];
-  const rows = Math.max(logo.length, info.length);
-  const lines: ShellOutputLine[] = [];
-  for (let index = 0; index < rows; index += 1) {
-    lines.push(
-      shellLine([
-        { text: padEndVisual(logo[index] ?? "", 38), face: "accent" },
-        { text: info[index] ?? "", face: index === 0 ? "accent" : "default" },
-      ]),
-    );
-  }
-  return output(lines);
+  return output([shellText(`Startup buffer: ${args[0]}`, "accent")]);
 }
 
 function runHelp(): CommandOutcome {
@@ -670,12 +641,16 @@ function runHelp(): CommandOutcome {
     shellText("Built-in commands:", "accent"),
     ...BUILTINS.map((entry) =>
       shellLine([
-        { text: padEndVisual(entry.name, 14), face: "exec" },
+        { text: padEndVisual(entry.name, 16), face: "exec" },
         { text: entry.description, face: "default" },
       ]),
     ),
     shellBlank(),
-    shellText("Emacs commands are also available: try `M-x` or prefix `C-x` inside this shell.", "muted"),
+    shellText(
+      "Emacs commands: find-file <path>, dired [path], list-buffers, switch-to-buffer <name>, org-agenda, emacs-version.",
+      "muted",
+    ),
+    shellText("Global keys still work here: M-x, C-x …, C-h …, C-g.", "muted"),
   ]);
 }
 
@@ -740,15 +715,15 @@ export async function runShellCommand(
         ])),
       );
     case "whoami":
-      return output([shellText("guest")]);
+      return output([shellText("user")]);
     case "uname":
-      return output([shellText("digital-garden-tty 2.0 x86_64-web-wasm")]);
+      return output([shellText(`${APP.emacsVersion} · GNU/Linux (web)`)]);
     case "date":
       return output([shellText(new Date().toString())]);
     case "env": {
       const prefs = preferenceStore.getState();
       return output([
-        shellText(`USER=guest`),
+        shellText(`USER=user`),
         shellText(`HOME=~`),
         shellText(`PWD=${cwd}`),
         shellText(`THEME=${prefs.theme}`),
@@ -784,21 +759,50 @@ export async function runShellCommand(
       return runTheme(args);
     case "startup":
       return runStartup(args);
-    case "neofetch":
-      return runNeofetch();
+    case "emacs-version":
+      return output([shellText(APP.emacsVersion)]);
+    case "list-buffers": {
+      const id = ensureBufferList();
+      showBuffer(id);
+      return output([shellText("Opened *Buffer List*", "muted")]);
+    }
+    case "switch-to-buffer": {
+      const name = args.join(" ").replace(/^"|"$/g, "");
+      if (!name) {
+        const id = ensureBufferList();
+        showBuffer(id);
+        return output([shellText("Opened *Buffer List*", "muted")]);
+      }
+      const state = workspaceStore.getState();
+      const match = Object.values(state.buffers).find(
+        (buffer) => buffer.name === name || buffer.name === `*${name}*` || buffer.key === name,
+      );
+      if (!match) return errorLine(`switch-to-buffer: no buffer named ${name}`);
+      showBuffer(match.id);
+      return output([shellText(`Switched to ${match.name}`, "muted")]);
+    }
     case "echo":
       return output([shellText(args.join(" "))]);
     case "which": {
       if (!args[0]) return errorLine("which: missing command");
-      const known = BUILTINS.some((entry) => entry.name === args[0]);
+      const known =
+        BUILTINS.some((entry) => entry.name === args[0]) ||
+        commandRegistry.get(args[0]) !== undefined;
       return output([shellText(known ? args[0] : `which: ${args[0]} not found`, known ? "default" : "error")]);
     }
     case "exit":
       return output([
         shellText("This is a static site: close the tab when you are done.", "muted"),
       ]);
-    default:
-      return errorLine(`command not found: ${rawName}. Type \`help\` for built-ins.`);
+    default: {
+      // eshell in Emacs can call any command: fall back to the command registry.
+      const definition = commandRegistry.get(name) ?? commandRegistry.get(rawName);
+      if (!definition) {
+        return errorLine(`command not found: ${rawName}. Type \`help\` for built-ins.`);
+      }
+      await commandRegistry.invoke(definition.name, getCommandContext(), args);
+      return output([shellText(`(${definition.name})`, "muted")]);
+    }
   }
 }
 

@@ -7,7 +7,6 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
-import { CommandIcon } from "@/components/Icon";
 
 export function KeymapView({
   buffer,
@@ -52,49 +51,56 @@ export function KeymapView({
 
   return (
     <div className="view keymap-view">
-      <header className="view-header">
-        <div>
-          <h2 className="view-title">*Keymap*</h2>
-          <p className="view-subtitle">
-            {rows.length} effective global binding(s) · {Object.keys(overrides).length} override(s)
-          </p>
-        </div>
-        <div className="view-actions">
+      <div className="view-header">
+        <span className="view-title">*Keymap*</span>
+        <span className="view-subtitle">
+          {rows.length} effective global binding(s) · {Object.keys(overrides).length} override(s)
+        </span>
+        <span className="view-actions">
           <button
             type="button"
+            className="emacs-text-button"
             disabled={!selected || selected.unbound}
             onClick={() => runCommand("rebind-key-at-point")}
           >
-            <CommandIcon command="rebind-key-at-point" />
-            Rebind selected
+            [rebind]
           </button>
           <button
             type="button"
+            className="emacs-text-button"
             disabled={!selected}
             onClick={() => runCommand("unbind-key-at-point")}
           >
-            <CommandIcon command="unbind-key-at-point" />
-            Unbind
+            [unbind]
           </button>
-          <button type="button" onClick={() => runCommand("reset-keymap")}>
-            <CommandIcon command="reset-keymap" />
-            Reset all
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("reset-keymap")}
+          >
+            [reset all]
           </button>
-          <button type="button" onClick={() => runCommand("kill-this-buffer")}>
-            <CommandIcon command="kill-this-buffer" />
-            Close
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("kill-this-buffer")}
+          >
+            [close]
           </button>
-        </div>
-      </header>
+        </span>
+      </div>
 
       <div className="keymap-toolbar">
-        <button type="button" onClick={() => runCommand("set-key-binding")}>
-          <CommandIcon command="set-key-binding" />
-          Add / override binding
+        <button
+          type="button"
+          className="emacs-text-button"
+          onClick={() => runCommand("set-key-binding")}
+        >
+          [add / override binding]
         </button>
         <span>
-          New bindings apply immediately and are stored in this browser. M-x cannot be unbound;
-          it is the escape hatch when a binding goes wrong.
+          New bindings apply immediately and are stored in this browser. M-x cannot be unbound; it is
+          the escape hatch when a binding goes wrong.
         </span>
       </div>
 
@@ -112,10 +118,10 @@ export function KeymapView({
         ]}
       />
 
-      <footer className="view-footer">
+      <div className="view-footer">
         <span>n/p move · RET/r rebind · d unbind · R reset</span>
         <span>Mode-specific bindings remain available in their modes</span>
-      </footer>
+      </div>
     </div>
   );
 }

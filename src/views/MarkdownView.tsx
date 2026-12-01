@@ -4,13 +4,10 @@ import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
 import { ensurePostForBuffer } from "@/features/postService";
 import { openPath, openRoutePath } from "@/runtime/buffer/bufferManager";
-import { scrollContainer } from "@/runtime/window/scrolling";
 import { syncOrgTodoOverrides, toggleOrgFold } from "@/features/org";
 import { toggleTodoOverride } from "@/features/todos";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { usePreferences, useWorkspace } from "@/stores/hooks";
-import { RotateCcw } from "lucide-react";
-import { CommandIcon } from "@/components/Icon";
 
 interface LinkHintBadge {
   key: string;
@@ -36,6 +33,11 @@ function hintKeys(count: number): string[] {
   return keys.slice(0, count);
 }
 
+/**
+ * An article is just a read-only buffer. Its chrome is the Org keyword header
+ * plus the body; headings use org/markdown stars, code blocks use
+ * #+begin_src / #+end_src, and links are followed with RET or ace-link hints.
+ */
 export function MarkdownView({
   buffer,
   windowId,
@@ -49,7 +51,6 @@ export function MarkdownView({
   const articleRef = useRef<HTMLDivElement>(null);
   const hintsRef = useRef<LinkHintBadge[]>([]);
   const [hints, setHints] = useState<LinkHintBadge[]>([]);
-  const [progress, setProgress] = useState(0);
   const linkHintsActive = useWorkspace((state) => state.linkHintsActive);
   const outlineOpen = useWorkspace((state) => state.outlineOpen);
   const todoOverrides = usePreferences((state) => state.todoOverrides);
@@ -68,19 +69,6 @@ export function MarkdownView({
     if (buffer.post || buffer.loading || buffer.error) return;
     void ensurePostForBuffer(buffer.id).catch(() => undefined);
   }, [buffer.id, buffer.post, buffer.loading, buffer.error]);
-
-  // Reading progress for the focused window.
-  useEffect(() => {
-    const container = scrollContainer(windowId);
-    if (!container) return;
-    const update = () => {
-      const max = container.scrollHeight - container.clientHeight;
-      setProgress(max > 0 ? Math.min(1, container.scrollTop / max) : 0);
-    };
-    update();
-    container.addEventListener("scroll", update, { passive: true });
-    return () => container.removeEventListener("scroll", update);
-  }, [windowId, post?.route]);
 
   // Deep-link anchors: scroll after the article HTML is in the DOM.
   useEffect(() => {
@@ -277,99 +265,65 @@ export function MarkdownView({
     if (buffer.loading) {
       return (
         <div className="view markdown-view is-loading">
-          <div className="article-skeleton">
-            <div className="skeleton-line skeleton-title" />
-            <div className="skeleton-line" />
-            <div className="skeleton-line" />
-            <div className="skeleton-line skeleton-short" />
-          </div>
-          <p className="loading-note">Loading {buffer.route}…</p>
+          <p className="emacs-hint">Loading {buffer.route}…</p>
         </div>
       );
     }
     return (
       <div className="view markdown-view">
-        <div className="view-header">
-          <h2 className="view-title">{buffer.name}</h2>
-          <div className="view-actions">
-            <button type="button" onClick={() => runCommand("open-dashboard")}>
-              <CommandIcon command="open-dashboard" />
-              Dashboard
-            </button>
-          </div>
-        </div>
-        <div className="inline-error">
-          {buffer.error ?? "This article could not be loaded."}
-        </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            workspaceStore.getState().patchBuffer(buffer.id, { error: undefined });
-            void ensurePostForBuffer(buffer.id).catch(() => undefined);
-          }}
-        >
-          <CommandIcon icon={RotateCcw} />
-          Retry
-        </button>
+        <p className="inline-error">{buffer.error ?? "This article could not be loaded."}</p>
+        <p className="emacs-hint">
+          M-x revert-buffer or{" "}
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => {
+              workspaceStore.getState().patchBuffer(buffer.id, { error: undefined });
+              void ensurePostForBuffer(buffer.id).catch(() => undefined);
+            }}
+          >
+            retry
+          </button>
+        </p>
       </div>
     );
   }
 
   return (
     <div className="view markdown-view">
-      {progress > 0.01 && (
-        <div className="reading-progress" aria-hidden="true">
-          <span style={{ width: `${Math.round(progress * 100)}%` }} />
-        </div>
-      )}
-
       {post.draft && (
         <div className="draft-banner">
-          DRAFT · published: false · visible only in development builds
+          # DRAFT · published: false · visible only in development builds
         </div>
       )}
 
-      <div className="markdown-toolbar">
-        <button type="button" className="link-button" onClick={() => runCommand("open-dashboard")}>
-          <CommandIcon command="open-dashboard" />← *Dashboard*
+      <div className="markdown-toolbar" aria-label="Article commands">
+        <button type="button" className="emacs-text-button" onClick={() => runCommand("open-dashboard")}>
+          *GNU Emacs*
         </button>
         <span className="toolbar-sep">·</span>
-        <span className="toolbar-meta">{post.category}</span>
-        <span className="toolbar-sep">·</span>
-        <span className="toolbar-meta">{post.date}</span>
-        <span className="toolbar-spacer" />
-        <button type="button" className="toolbar-button" onClick={() => runCommand("toggle-outline")}>
-          <CommandIcon command="toggle-outline" />
+        <button type="button" className="emacs-text-button" onClick={() => runCommand("toggle-outline")}>
           Outline
         </button>
         {isOrg && (
           <>
-            <button type="button" className="toolbar-button" onClick={() => runCommand("org-toggle-fold")}>
-              <CommandIcon command="org-toggle-fold" />
+            <span className="toolbar-sep">·</span>
+            <button type="button" className="emacs-text-button" onClick={() => runCommand("org-toggle-fold")}>
               Fold
             </button>
-            <button type="button" className="toolbar-button" onClick={() => runCommand("org-toggle-todo")}>
-              <CommandIcon command="org-toggle-todo" />
+            <span className="toolbar-sep">·</span>
+            <button type="button" className="emacs-text-button" onClick={() => runCommand("org-toggle-todo")}>
               TODO
-            </button>
-            <button type="button" className="toolbar-button" onClick={() => runCommand("list-todos")}>
-              <CommandIcon command="list-todos" />
-              Tasks
             </button>
           </>
         )}
-        <button type="button" className="toolbar-button" onClick={() => runCommand("backlinks")}>
-          <CommandIcon command="backlinks" />
-          Backlinks {post.backlinks.length > 0 && `(${post.backlinks.length})`}
+        <span className="toolbar-sep">·</span>
+        <button type="button" className="emacs-text-button" onClick={() => runCommand("backlinks")}>
+          Backlinks{post.backlinks.length > 0 ? ` (${post.backlinks.length})` : ""}
         </button>
-        <button type="button" className="toolbar-button" onClick={() => runCommand("view-source")}>
-          <CommandIcon command="view-source" />
+        <span className="toolbar-sep">·</span>
+        <button type="button" className="emacs-text-button" onClick={() => runCommand("view-source")}>
           Source
-        </button>
-        <button type="button" className="toolbar-button" onClick={() => runCommand("markdown-copy-link")}>
-          <CommandIcon command="markdown-copy-link" />
-          Copy link
         </button>
         {isOrg && localTodoCount > 0 && (
           <span className="toolbar-note">{localTodoCount} local TODO override(s)</span>
@@ -378,45 +332,45 @@ export function MarkdownView({
 
       <div className="markdown-article" ref={articleRef} onClick={onClick}>
         <header className="article-header">
-          <div className="org-property-drawer">
-            <div className="org-prop">
-              <span className="org-prop-key">#+TITLE:</span>
-              <h1 className="article-title">{post.title}</h1>
+          <div className="org-keywords">
+            <div className="org-kw">
+              <span className="org-kw-key">#+TITLE:</span>
+              <span className="org-kw-value org-title">{post.title}</span>
             </div>
-            <div className="org-prop">
-              <span className="org-prop-key">#+DATE:</span>
-              <span className="org-prop-value">
+            <div className="org-kw">
+              <span className="org-kw-key">#+DATE:</span>
+              <span className="org-kw-value">
                 {post.date}
                 {post.updated && post.updated !== post.date
                   ? ` (updated ${post.updated})`
                   : ""}
               </span>
             </div>
-            <div className="org-prop">
-              <span className="org-prop-key">#+CATEGORY:</span>
-              <span className="org-prop-value">{post.category}</span>
+            <div className="org-kw">
+              <span className="org-kw-key">#+CATEGORY:</span>
+              <span className="org-kw-value">{post.category}</span>
             </div>
-            <div className="org-prop">
-              <span className="org-prop-key">#+FORMAT:</span>
-              <span className="org-prop-value">{isOrg ? "Org" : "Markdown"}</span>
+            <div className="org-kw">
+              <span className="org-kw-key">#+FORMAT:</span>
+              <span className="org-kw-value">{isOrg ? "Org" : "Markdown"}</span>
             </div>
             {post.description && (
-              <div className="org-prop">
-                <span className="org-prop-key">#+DESCRIPTION:</span>
-                <span className="org-prop-value">{post.description}</span>
+              <div className="org-kw">
+                <span className="org-kw-key">#+DESCRIPTION:</span>
+                <span className="org-kw-value">{post.description}</span>
               </div>
             )}
-            <div className="org-prop">
-              <span className="org-prop-key">#+TAGS:</span>
-              <span className="org-prop-value article-tag-row">
+            <div className="org-kw">
+              <span className="org-kw-key">#+TAGS:</span>
+              <span className="org-kw-value">
                 {post.tags.map((tag) => (
                   <button
                     type="button"
-                    className="tag-chip"
+                    className="org-tag"
                     key={tag}
                     onClick={() => runCommand("search-tag", [tag])}
                   >
-                    #{tag}
+                    :{tag}:
                   </button>
                 ))}
                 <span className="article-reading-time">
@@ -437,17 +391,15 @@ export function MarkdownView({
       <footer className="article-footer">
         <div className="article-nav">
           {post.prev ? (
-            <button type="button" className="article-nav-card" onClick={() => openPath(post.prev!.path)}>
-              <span>← Older</span>
-              <strong>{post.prev.title}</strong>
+            <button type="button" className="emacs-text-button" onClick={() => openPath(post.prev!.path)}>
+              ← {post.prev.title}
             </button>
           ) : (
             <span />
           )}
           {post.next ? (
-            <button type="button" className="article-nav-card is-next" onClick={() => openPath(post.next!.path)}>
-              <span>Newer →</span>
-              <strong>{post.next.title}</strong>
+            <button type="button" className="emacs-text-button" onClick={() => openPath(post.next!.path)}>
+              {post.next.title} →
             </button>
           ) : (
             <span />
@@ -456,11 +408,11 @@ export function MarkdownView({
 
         {post.backlinks.length > 0 && (
           <section className="backlinks">
-            <h3>Linked from</h3>
+            <p className="emacs-section-title">Linked from:</p>
             <ul>
               {post.backlinks.map((link) => (
                 <li key={link.path}>
-                  <button type="button" className="link-button" onClick={() => openPath(link.path)}>
+                  <button type="button" className="emacs-text-button" onClick={() => openPath(link.path)}>
                     {link.title}
                   </button>
                 </li>
@@ -470,27 +422,26 @@ export function MarkdownView({
         )}
 
         <p className="article-colophon">
-          Source: <code>{post.path}</code> · Edit the {isOrg ? "Org" : "Markdown"} source in Git;
-          the site rebuilds on push.
+          Source: <code>{post.path}</code> · rebuilds on push.
         </p>
       </footer>
 
       {outlineOpen && focused && (
         <aside className="outline-panel" aria-label="Article outline">
           <header>
-            <h3>Outline</h3>
-            <button type="button" onClick={() => runCommand("toggle-outline")} aria-label="Close outline">
-              ×
+            <span className="emacs-section-title">Outline</span>
+            <button type="button" className="emacs-text-button" onClick={() => runCommand("toggle-outline")}>
+              [q]
             </button>
           </header>
           <nav>
-            {outline.length === 0 && <p className="empty-hint">No headings.</p>}
+            {outline.length === 0 && <p className="emacs-hint">No headings.</p>}
             {outline.map((heading) => (
               <button
                 type="button"
                 key={heading.id}
                 className="outline-entry"
-                style={{ paddingLeft: `${(heading.depth - 1) * 10 + 10}px` }}
+                style={{ paddingLeft: `${(heading.depth - 1) * 2 + 1}ch` }}
                 onClick={() => scrollToHeading(heading.id)}
               >
                 {heading.state && (

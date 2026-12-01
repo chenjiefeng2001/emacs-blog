@@ -50,9 +50,13 @@ function SplitView({ node, focusedId }: { node: Extract<WindowNode, { kind: "spl
         role="separator"
         aria-orientation={node.orientation === "row" ? "vertical" : "horizontal"}
         onPointerDown={startDrag}
-        title="Drag to resize"
+        title={node.orientation === "row" ? "Drag to resize (│ vertical border)" : "Drag to resize"}
       >
-        <span className="split-handle-grip" />
+        {node.orientation === "row" && (
+          <span className="split-border-char" aria-hidden="true">
+            │
+          </span>
+        )}
       </div>
       <div className="split-child" style={{ flex: `${1 - node.ratio} 1 0%` }}>
         <WindowView node={node.children[1]} focusedId={focusedId} />

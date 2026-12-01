@@ -38,6 +38,7 @@ describe("enhanced Dired data", () => {
 
   it("sorts directories first, then by name", () => {
     expect(visibleDirectoryEntries(data()).map((entry) => entry.name)).toEqual([
+      "..",
       "zdir",
       "a.org",
       "b.md",
@@ -47,16 +48,16 @@ describe("enhanced Dired data", () => {
   it("sorts by date and size", () => {
     expect(
       visibleDirectoryEntries(data({ sort: "date" })).map((entry) => entry.name),
-    ).toEqual(["zdir", "a.org", "b.md"]);
+    ).toEqual(["..", "zdir", "a.org", "b.md"]);
     expect(
       visibleDirectoryEntries(data({ sort: "size" })).map((entry) => entry.name),
-    ).toEqual(["zdir", "a.org", "b.md"]);
+    ).toEqual(["..", "zdir", "a.org", "b.md"]);
   });
 
   it("filters by name and path", () => {
     expect(
       visibleDirectoryEntries(data({ filter: "b.m" })).map((entry) => entry.name),
-    ).toEqual(["b.md"]);
+    ).toEqual(["..", "b.md"]);
   });
 
   it("cycles sort modes", () => {

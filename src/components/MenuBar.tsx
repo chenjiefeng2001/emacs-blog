@@ -3,7 +3,6 @@ import { runCommand } from "@/app/runCommand";
 import { bindingForCommand } from "@/runtime/keymap/keymapManager";
 import { findLeaf } from "@/runtime/window/windowManager";
 import { usePreferences, useWorkspace } from "@/stores/hooks";
-import { CommandIcon } from "@/components/Icon";
 
 interface MenuEntry {
   label?: string;
@@ -48,12 +47,9 @@ const MENUS: MenuDefinition[] = [
       { label: "Decrease font size", command: "decrease-font-size" },
       { label: "Reset font size", command: "reset-font-size" },
       { separator: true },
-      { label: "Toggle title bar", command: "toggle-title-bar" },
       { label: "Toggle menu bar", command: "toggle-menu-bar" },
-      { label: "Toggle tab line", command: "toggle-tab-bar" },
-      { label: "Minimal frame", command: "toggle-frame-chrome" },
-      { label: "Startup layout…", command: "set-startup-style" },
-      { label: "Toggle TTY chrome", command: "toggle-tty-chrome" },
+      { label: "Tab bar mode", command: "toggle-tab-bar" },
+      { label: "Startup buffer…", command: "set-startup-style" },
       { label: "Toggle frame mode", command: "toggle-frame-mode" },
       { separator: true },
       { label: "Toggle outline", command: "toggle-outline" },
@@ -66,7 +62,7 @@ const MENUS: MenuDefinition[] = [
   {
     label: "Buffers",
     entries: [
-      { label: "Dashboard", command: "open-dashboard" },
+      { label: "*GNU Emacs*", command: "open-dashboard" },
       { label: "Switch buffer…", command: "switch-to-buffer" },
       { label: "List buffers", command: "list-buffers" },
       { label: "Scratch buffer", command: "open-scratch" },
@@ -86,7 +82,7 @@ const MENUS: MenuDefinition[] = [
   {
     label: "Tools",
     entries: [
-      { label: "Eshell drawer (C-x ~)", command: "toggle-eshell" },
+      { label: "Eshell (C-x ~)", command: "toggle-eshell" },
       { label: "Open eshell", command: "eshell" },
       { separator: true },
       { label: "Search blog…", command: "search-blog" },
@@ -183,10 +179,7 @@ export function MenuBar() {
                       key={`${entry.label}-${index}`}
                       onClick={() => activate(entry)}
                     >
-                      <span className="menu-item-label">
-                        <CommandIcon command={entry.command ?? ""} />
-                        {entry.label}
-                      </span>
+                      <span className="menu-item-label">{entry.label}</span>
                       {entry.command && (
                         <span className="menu-item-key">
                           {bindingForCommand(entry.command, mode)}

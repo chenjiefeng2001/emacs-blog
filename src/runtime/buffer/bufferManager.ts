@@ -17,7 +17,7 @@ import { classifyAssetExtension } from "@/shared/files";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { preferenceStore } from "@/stores/preferenceStore";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
-import { modeForBufferType } from "@/runtime/mode/modes";
+import { getModeDefinition, modeForBufferType } from "@/runtime/mode/modes";
 import { buildShellMOTD } from "@/runtime/shell/motd";
 import {
   clearWindowBuffer,
@@ -324,7 +324,7 @@ export function ensureEshell(): string {
     key: "shell:eshell",
     name: SPECIAL_BUFFER_NAMES.eshell,
     type: "eshell",
-    shell: { cwd: "/", transcript: buildShellMOTD() },
+    shell: { cwd: "/blog", transcript: buildShellMOTD() },
   });
 }
 
@@ -367,14 +367,26 @@ export function listBuffers(): AppBuffer[] {
   );
 }
 
+function bufferSize(buffer: AppBuffer): number {
+  if (buffer.shell) return buffer.shell.transcript.length * 60;
+  if (buffer.post) return buffer.post.html.length;
+  if (buffer.directory) return buffer.directory.entries.length * 80;
+  if (buffer.listing) return buffer.listing.items.length * 80;
+  if (buffer.search) return buffer.search.hits.length * 100;
+  if (buffer.help) return buffer.help.sections.length * 200;
+  return 0;
+}
+
 export function buildBufferListData(): ListingData {
   return {
-    title: "Buffer List",
-    subtitle: "RET switches, d kills, q closes",
+    title: "*Buffer List*",
+    subtitle: "CRM  Buffer  Size  Mode  File",
     items: listBuffers().map((buffer) => ({
       label: buffer.name,
+      size: bufferSize(buffer),
+      mode: getModeDefinition(buffer.mode).label,
+      file: buffer.path ?? buffer.route ?? "",
       description: `${buffer.type}${buffer.path ? ` · ${buffer.path}` : ""}`,
-      meta: new Date(buffer.lastAccessedAt).toLocaleTimeString(),
       action: { type: "buffer", value: buffer.id },
     })),
     cursor: 0,
@@ -384,18 +396,22 @@ export function buildBufferListData(): ListingData {
 
 export function ensureBufferList(): string {
   const existing = findBufferByKey("buffer-list");
+  const id =
+    existing?.id ??
+    ensureBuffer({
+      key: "buffer-list",
+      name: SPECIAL_BUFFER_NAMES.bufferList,
+      type: "buffer-list",
+      listing: { title: "*Buffer List*", items: [], cursor: 0, emptyText: "No buffers." },
+    });
   const data = buildBufferListData();
-  if (existing) {
-    const cursor = Math.min(existing.listing?.cursor ?? 0, Math.max(0, data.items.length - 1));
-    workspaceStore.getState().patchBuffer(existing.id, { listing: { ...data, cursor } });
-    return existing.id;
-  }
-  return ensureBuffer({
-    key: "buffer-list",
-    name: SPECIAL_BUFFER_NAMES.bufferList,
-    type: "buffer-list",
-    listing: data,
-  });
+  const cursor = Math.min(existing?.listing?.cursor ?? 0, Math.max(0, data.items.length - 1));
+  const live = new Set(
+    data.items.map((item) => (item.action?.type === "buffer" ? item.action.value : "")),
+  );
+  const marks = (existing?.listing?.marks ?? []).filter((id) => live.has(id));
+  workspaceStore.getState().patchBuffer(id, { listing: { ...data, cursor, marks } });
+  return id;
 }
 
 export function ensureTodo(): string {

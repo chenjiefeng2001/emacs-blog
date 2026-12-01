@@ -8,7 +8,6 @@ import { workspaceStore } from "@/stores/workspaceStore";
 import { BlockCursorInput, type BlockCursorHandle } from "@/components/BlockCursorInput";
 import { clearEshell, shellPrompt, submitEshellInput } from "@/runtime/shell/eshell";
 import { shellCompletion } from "@/runtime/shell/shellCommands";
-import { getVisualWidth } from "@/utils/displayWidth";
 
 function activate(action: ShellAction | undefined) {
   if (!action) return;
@@ -52,10 +51,12 @@ export function EshellView({ buffer, focused }: { buffer: AppBuffer; focused: bo
   }, [focused, buffer.id]);
 
   useEffect(() => {
+    if (!focused) return;
     const element = scrollRef.current;
     if (!element) return;
-    element.scrollTop = element.scrollHeight;
-  }, [data.transcript.length, buffer.id]);
+    const scroller = element.closest<HTMLElement>(".buffer-scroll");
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [data.transcript.length, buffer.id, focused]);
 
   const complete = useCallback(() => {
     const result = shellCompletion(input, data.cwd);
@@ -241,7 +242,7 @@ export function EshellView({ buffer, focused }: { buffer: AppBuffer; focused: bo
       )}
 
       <div className="eshell-input-row" onClick={() => inputRef.current?.focus()}>
-        <span className="eshell-prompt">{shellPrompt(data.cwd)}&nbsp;</span>
+        <span className="eshell-prompt">{shellPrompt(data.cwd)}</span>
         <BlockCursorInput
           ref={inputRef}
           value={input}
@@ -251,9 +252,6 @@ export function EshellView({ buffer, focused }: { buffer: AppBuffer; focused: bo
           autoFocus={focused}
           className="eshell-input"
         />
-        <span className="eshell-input-hint" aria-hidden="true">
-          {getVisualWidth(input) > 0 ? "" : "TAB complete · RET run"}
-        </span>
       </div>
     </div>
   );

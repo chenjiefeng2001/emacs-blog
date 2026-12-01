@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { AppBuffer } from "@/shared/types";
-import { runCommand } from "@/app/runCommand";
 import { openPath } from "@/runtime/buffer/bufferManager";
 import { rerunSearch } from "@/features/searchService";
 import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
-import { CommandIcon } from "@/components/Icon";
 
 const QUICK_QUERIES = [
   { label: "Org notes", query: "type:org" },
@@ -93,34 +91,14 @@ export function SearchView({
 
   return (
     <div className="view search-view">
-      <header className="view-header search-header">
-        <div>
-          <h2 className="view-title">*Search*</h2>
-          <p className="view-subtitle">
-            {data.query
-              ? `${hits.length} result${hits.length === 1 ? "" : "s"} for “${data.query}”`
-              : "Filters: tag:, category:, type:org, is:todo."}
-          </p>
-        </div>
-        <div className="view-actions">
-          <button type="button" onClick={() => runCommand("search-blog")}>
-            <CommandIcon command="search-blog" />
-            New search
-          </button>
-          <button type="button" onClick={() => runCommand("list-todos")}>
-            <CommandIcon command="list-todos" />
-            TODO
-          </button>
-          <button type="button" onClick={() => runCommand("blog-tags")}>
-            <CommandIcon command="blog-tags" />
-            Tags
-          </button>
-          <button type="button" onClick={() => runCommand("kill-this-buffer")}>
-            <CommandIcon command="kill-this-buffer" />
-            Close
-          </button>
-        </div>
-      </header>
+      <div className="search-title">
+        <span>*Search*</span>
+        <span className="search-title-meta">
+          {data.query
+            ? `${hits.length} result${hits.length === 1 ? "" : "s"} for “${data.query}”`
+            : "Filters: tag:, category:, type:org, is:todo."}
+        </span>
+      </div>
 
       <form
         className="search-form"
@@ -129,7 +107,7 @@ export function SearchView({
           void rerunSearch(buffer.id, query);
         }}
       >
-        <span className="search-form-label">Regexp</span>
+        <span className="search-form-label">Regexp:</span>
         <input
           ref={inputRef}
           value={query}
@@ -140,9 +118,8 @@ export function SearchView({
             if (event.key === "Escape") event.currentTarget.blur();
           }}
         />
-        <button type="submit" className="btn btn-primary">
-          <CommandIcon command="search-blog" />
-          Search
+        <button type="submit" className="search-submit">
+          [Search]
         </button>
         {QUICK_QUERIES.map((entry) => (
           <button
@@ -151,7 +128,7 @@ export function SearchView({
             className="search-quick-link"
             onClick={() => runQuick(entry.query)}
           >
-            {entry.label}
+            [{entry.label}]
           </button>
         ))}
       </form>

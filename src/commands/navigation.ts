@@ -292,20 +292,55 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
   });
 
   registry.register({
-    name: "kill-this-item",
-    description: "Kill the buffer at point in the buffer list",
+    name: "mark-this-item",
+    description: "Mark the buffer at point in the buffer list",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer || buffer.type !== "buffer-list") {
+      if (!buffer?.listing || buffer.type !== "buffer-list") {
         workspaceStore.getState().pushMessage("Not in a buffer list", "hint");
         return;
       }
-      const item = buffer.listing?.items[buffer.listing.cursor];
-      if (item?.action?.type === "buffer") {
-        killBuffer(item.action.value);
-        const id = ensureBufferList();
-        showBuffer(id);
+      const item = buffer.listing.items[buffer.listing.cursor];
+      if (item?.action?.type !== "buffer") return;
+      const id = item.action.value;
+      const marks = buffer.listing.marks ?? [];
+      const next = marks.includes(id) ? marks : [...marks, id];
+      patchListing(buffer.id, { marks: next });
+      workspaceStore.getState().pushMessage(`Marked ${item.label}`, "info");
+    },
+  });
+
+  registry.register({
+    name: "unmark-this-item",
+    description: "Remove the mark from the buffer at point",
+    run() {
+      const buffer = getCurrentBuffer();
+      if (!buffer?.listing || buffer.type !== "buffer-list") return;
+      const item = buffer.listing.items[buffer.listing.cursor];
+      if (item?.action?.type !== "buffer") return;
+      const marks = (buffer.listing.marks ?? []).filter((id) => id !== item.action!.value);
+      patchListing(buffer.id, { marks });
+    },
+  });
+
+  registry.register({
+    name: "execute-marks",
+    description: "Kill every marked buffer in the buffer list",
+    run() {
+      const buffer = getCurrentBuffer();
+      if (!buffer?.listing || buffer.type !== "buffer-list") {
+        workspaceStore.getState().pushMessage("Not in a buffer list", "hint");
+        return;
       }
+      const marks = buffer.listing.marks ?? [];
+      if (marks.length === 0) {
+        workspaceStore.getState().pushMessage("No buffers marked", "hint");
+        return;
+      }
+      for (const id of marks) killBuffer(id);
+      const listId = ensureBufferList();
+      showBuffer(listId);
+      workspaceStore.getState().pushMessage(`Killed ${marks.length} buffer(s)`, "success");
     },
   });
 

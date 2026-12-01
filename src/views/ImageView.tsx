@@ -5,8 +5,6 @@ import { publicAssetUrl } from "@/content/base";
 import type { ImageZoomAction } from "@/commands/media";
 import { formatBytes, formatModified } from "@/features/directory";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
-import { ExternalLink } from "lucide-react";
-import { CommandIcon } from "@/components/Icon";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 5;
@@ -44,44 +42,48 @@ export function ImageView({ buffer, focused }: { buffer: AppBuffer; focused: boo
 
   return (
     <div className="view image-view">
-      <header className="view-header">
-        <div>
-          <h2 className="view-title">{buffer.name}</h2>
-          <p className="view-subtitle">
-            {formatBytes(node?.size)} · modified {formatModified(node?.modified)} ·{" "}
-            <code>{buffer.path}</code>
-          </p>
-        </div>
-        <div className="view-actions">
+      <div className="view-header">
+        <span className="view-title">{buffer.name}</span>
+        <span className="view-subtitle">
+          {formatBytes(node?.size)} · modified {formatModified(node?.modified)} · {buffer.path}
+        </span>
+        <span className="view-actions">
           <button
             type="button"
+            className="emacs-text-button"
             aria-label="Zoom out"
             onClick={() => runCommand("image-zoom-out")}
           >
-            <CommandIcon command="image-zoom-out" />
+            [-]
           </button>
           <span className="zoom-label">{Math.round(zoom * 100)}%</span>
           <button
             type="button"
+            className="emacs-text-button"
             aria-label="Zoom in"
             onClick={() => runCommand("image-zoom-in")}
           >
-            <CommandIcon command="image-zoom-in" />
+            [+]
           </button>
-          <button type="button" onClick={() => runCommand("image-zoom-reset")}>
-            <CommandIcon command="image-zoom-reset" />
-            Reset
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("image-zoom-reset")}
+          >
+            [reset]
           </button>
-          <a className="btn" href={url} target="_blank" rel="noopener noreferrer">
-            <CommandIcon icon={ExternalLink} />
-            Open original
+          <a className="emacs-text-button" href={url} target="_blank" rel="noopener noreferrer">
+            [original]
           </a>
-          <button type="button" onClick={() => runCommand("kill-this-buffer")}>
-            <CommandIcon command="kill-this-buffer" />
-            Close
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("kill-this-buffer")}
+          >
+            [close]
           </button>
-        </div>
-      </header>
+        </span>
+      </div>
 
       <div className="image-stage">
         {failed ? (
@@ -97,12 +99,10 @@ export function ImageView({ buffer, focused }: { buffer: AppBuffer; focused: boo
         )}
       </div>
 
-      <footer className="view-footer">
-        <span>
-          <kbd>+</kbd>/<kbd>-</kbd> zoom · <kbd>0</kbd> reset · <kbd>o</kbd> original
-        </span>
+      <div className="view-footer">
+        <span>+/- zoom · 0 reset · o original</span>
         <span>{zoom === 1 ? "fit width" : `${Math.round(zoom * 100)}%`}</span>
-      </footer>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { CircleSlash } from "lucide-react";
 import type { LeafWindow } from "@/shared/types";
 import { useWorkspace } from "@/stores/hooks";
 import { preferenceStore } from "@/stores/preferenceStore";
@@ -73,9 +72,6 @@ export function WindowPane({ window: leaf, focused }: { window: LeafWindow; focu
       aria-label={buffer ? `Window: ${buffer.name}` : "Empty window"}
     >
       <div className="window-pane-body">
-        <div className="window-fringe" aria-hidden="true">
-          <span className="fringe-continuation">┆</span>
-        </div>
         <div
           className="buffer-scroll"
           data-window-scroll={leaf.id}
@@ -106,12 +102,9 @@ export function WindowPane({ window: leaf, focused }: { window: LeafWindow; focu
 function EmptyWindow() {
   return (
     <div className="empty-window">
-      <div className="empty-window-icon">
-        <CircleSlash size={30} strokeWidth={1.5} aria-hidden="true" />
-      </div>
       <p>This window has no buffer.</p>
       <p className="empty-window-hint">
-        Press <kbd>C-x b</kbd> to switch buffers, or <kbd>M-x</kbd> to run a command.
+        C-x b switches buffers. M-x runs a command.
       </p>
     </div>
   );

@@ -50,8 +50,21 @@ export interface PreferenceState {
   reset(): void;
 }
 
-const DEFAULT_THEME = "tty-dark";
+const DEFAULT_THEME = "modus-vivendi";
 const DEFAULT_FONT_SIZE = 15;
+
+/** Map the V2 startup profile names onto the native Emacs profile names. */
+const STARTUP_ALIASES: Record<string, StartupStyle> = {
+  "tty-boot": "gnu-emacs",
+  "shell-split": "eshell-split",
+  "eshell-only": "eshell",
+};
+
+function coerceStartupStyle(value: unknown): StartupStyle | null {
+  if (typeof value !== "string") return null;
+  if (value === "eshell" || value === "gnu-emacs" || value === "eshell-split") return value;
+  return STARTUP_ALIASES[value] ?? null;
+}
 
 function clampFontSize(size: number): number {
   return Math.min(28, Math.max(11, Math.round(size)));
@@ -68,10 +81,10 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
   todoOverrides: {},
   keymapOverrides: {},
   restoreSession: true,
-  titleBarVisible: true,
+  titleBarVisible: false,
   menuBarVisible: true,
-  tabLineVisible: true,
-  startupStyle: "tty-boot",
+  tabLineVisible: false,
+  startupStyle: "eshell",
   frameMode: "tty",
   shellHistory: [],
   hydrated: false,
@@ -207,7 +220,7 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
         ? { restoreSession: snapshot.restoreSession }
         : {}),
       ...(typeof snapshot.titleBarVisible === "boolean"
-        ? { titleBarVisible: snapshot.titleBarVisible }
+        ? { titleBarVisible: false }
         : {}),
       ...(typeof snapshot.menuBarVisible === "boolean"
         ? { menuBarVisible: snapshot.menuBarVisible }
@@ -215,11 +228,10 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       ...(typeof snapshot.tabLineVisible === "boolean"
         ? { tabLineVisible: snapshot.tabLineVisible }
         : {}),
-      ...(snapshot.startupStyle === "tty-boot" ||
-      snapshot.startupStyle === "shell-split" ||
-      snapshot.startupStyle === "eshell-only"
-        ? { startupStyle: snapshot.startupStyle }
-        : {}),
+      ...(() => {
+        const style = coerceStartupStyle(snapshot.startupStyle);
+        return style ? { startupStyle: style } : {};
+      })(),
       ...(snapshot.frameMode === "tty" || snapshot.frameMode === "gui"
         ? { frameMode: snapshot.frameMode }
         : {}),
@@ -242,10 +254,10 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       todoOverrides: {},
       keymapOverrides: {},
       restoreSession: true,
-      titleBarVisible: true,
+      titleBarVisible: false,
       menuBarVisible: true,
-      tabLineVisible: true,
-      startupStyle: "tty-boot",
+      tabLineVisible: false,
+      startupStyle: "eshell",
       frameMode: "tty",
       shellHistory: [],
       hydrated: true,

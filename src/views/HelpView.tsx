@@ -1,6 +1,5 @@
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
-import { CommandIcon } from "@/components/Icon";
 
 export function HelpView({ buffer }: { buffer: AppBuffer }) {
   const data = buffer.help;
@@ -8,13 +7,16 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
     return (
       <div className="view help-view">
         <div className="view-header">
-          <h2 className="view-title">Help</h2>
-          <div className="view-actions">
-            <button type="button" onClick={() => runCommand("open-help")}>
-              <CommandIcon command="open-help" />
-              Overview
+          <span className="view-title">Help</span>
+          <span className="view-actions">
+            <button
+              type="button"
+              className="emacs-text-button"
+              onClick={() => runCommand("open-help")}
+            >
+              [overview]
             </button>
-          </div>
+          </span>
         </div>
         <div className="empty-state">No help topic loaded.</div>
       </div>
@@ -23,31 +25,38 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
 
   return (
     <div className="view help-view">
-      <header className="view-header">
-        <div>
-          <h2 className="view-title">{data.title}</h2>
-          {data.intro && <p className="view-subtitle">{data.intro}</p>}
-        </div>
-        <div className="view-actions">
-          <button type="button" onClick={() => runCommand("help-command")}>
-            <CommandIcon command="help-command" />
-            Overview
+      <div className="view-header">
+        <span className="view-title">{data.title}</span>
+        {data.intro && <span className="view-subtitle">{data.intro}</span>}
+        <span className="view-actions">
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("help-command")}
+          >
+            [overview]
           </button>
-          <button type="button" onClick={() => runCommand("describe-key")}>
-            <CommandIcon command="describe-key" />
-            Describe key
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("describe-key")}
+          >
+            [describe key]
           </button>
-          <button type="button" onClick={() => runCommand("kill-this-buffer")}>
-            <CommandIcon command="kill-this-buffer" />
-            Close
+          <button
+            type="button"
+            className="emacs-text-button"
+            onClick={() => runCommand("kill-this-buffer")}
+          >
+            [close]
           </button>
-        </div>
-      </header>
+        </span>
+      </div>
 
       <div className="help-sections">
         {data.sections.map((section) => (
           <section className="help-section" key={section.title}>
-            <h3>{section.title}</h3>
+            <h3 className="emacs-section-title">{section.title}</h3>
             {section.body && <p className="help-body">{section.body}</p>}
             {section.bindings && section.bindings.length > 0 && (
               <table className="binding-table">
@@ -61,13 +70,11 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
                 <tbody>
                   {section.bindings.map((row) => (
                     <tr key={`${section.title}-${row.keys}-${row.command}`}>
-                      <td>
-                        <kbd>{row.keys}</kbd>
-                      </td>
+                      <td>{row.keys}</td>
                       <td>
                         <button
                           type="button"
-                          className="command-link"
+                          className="emacs-text-button"
                           onClick={() => runCommand(row.command)}
                           title={`Run ${row.command}`}
                         >
@@ -85,15 +92,10 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
         ))}
       </div>
 
-      <footer className="view-footer">
-        <span>
-          Help is generated from the live command registry and keymaps — there is no second copy to
-          maintain.
-        </span>
-        <span>
-          <kbd>q</kbd> close
-        </span>
-      </footer>
+      <div className="view-footer">
+        <span>Generated from the live command registry and keymaps.</span>
+        <span>q close</span>
+      </div>
     </div>
   );
 }

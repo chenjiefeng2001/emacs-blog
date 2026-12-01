@@ -124,24 +124,21 @@ export function Minibuffer() {
               onChange={updateMinibufferInput}
               onKeyDown={onKeyDown}
               ariaLabel={minibuffer.prompt}
+              autoFocus
             />
-            <span className="minibuffer-hint">RET confirm · Tab complete · Esc cancel</span>
           </>
         ) : (
-          <>
-            <button
-              type="button"
-              className={`minibuffer-echo-button is-${minibuffer.hintKind}`}
-              onClick={() => runCommand("open-messages")}
-              title="Open *Messages*"
-              aria-label={`Echo area. ${minibuffer.hint || "Ready"}. Open *Messages*`}
-            >
-              <span role="status" aria-live="polite" className="minibuffer-echo">
-                {minibuffer.hint || "Ready."}
-              </span>
-            </button>
-            <span className="minibuffer-hint">M-x / Esc x · C-h C-h help</span>
-          </>
+          <button
+            type="button"
+            className={`minibuffer-echo-button is-${minibuffer.hintKind}`}
+            onClick={() => runCommand("open-messages")}
+            title="Open *Messages*"
+            aria-label={`Echo area. ${minibuffer.hint || "Ready"}. Open *Messages*`}
+          >
+            <span role="status" aria-live="polite" className="minibuffer-echo">
+              {minibuffer.hint || "Ready."}
+            </span>
+          </button>
         )}
       </div>
     </div>

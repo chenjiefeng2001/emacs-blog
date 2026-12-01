@@ -35,7 +35,6 @@ import { applyStartupLayout } from "@/runtime/boot/startupProfiles";
 import { isDeepLink, runBootSequence } from "@/runtime/boot/bootSequence";
 import type { BufferType } from "@/shared/types";
 import type { SessionSnapshot } from "@/stores/session";
-import { APP } from "./config";
 
 let bootPromise: Promise<void> | null = null;
 
@@ -155,25 +154,12 @@ function ensureWindowIntegrity() {
 function announceStartup() {
   const state = workspaceStore.getState();
   state.pushMessage(
-    "Welcome to My Digital Garden. M-x (or ESC x) runs commands; C-h C-h opens help; C-g cancels.",
+    "Welcome to GNU Emacs. M-x (or ESC x) runs commands; C-h C-h opens help; C-g cancels.",
     "success",
   );
 
   if (state.build?.draftsIncluded) {
     state.pushMessage("Development build: unpublished drafts are visible.", "hint");
-  }
-
-  try {
-    const seen = window.localStorage.getItem(APP.firstVisitKey);
-    if (!seen) {
-      state.pushMessage(
-        "New here? Click links to browse, or press M-x for the command palette. Every action is also reachable from the menu bar.",
-        "hint",
-      );
-      window.localStorage.setItem(APP.firstVisitKey, "1");
-    }
-  } catch {
-    // localStorage can be unavailable in private modes; that is fine.
   }
 }
 

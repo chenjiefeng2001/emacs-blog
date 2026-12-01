@@ -22,7 +22,7 @@ export function WhichKey() {
   return (
     <div className="which-key" role="dialog" aria-label="Key suggestions">
       <div className="which-key-header">
-        <kbd>{label}</kbd>
+        <span className="which-key-token">{label}</span>
         <span>continuations</span>
       </div>
       <div className="which-key-grid">
@@ -31,7 +31,7 @@ export function WhichKey() {
             className={`which-key-entry ${suggestion.isPrefix ? "is-prefix" : ""}`}
             key={suggestion.token}
           >
-            <kbd>{suggestion.token}</kbd>
+            <span className="which-key-token">{suggestion.token}</span>
             <span>{suggestion.description}</span>
           </div>
         ))}

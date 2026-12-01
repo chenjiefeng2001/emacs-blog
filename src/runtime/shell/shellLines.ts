@@ -27,19 +27,3 @@ export function joinSegments(line: ShellOutputLine): string {
 export function transcriptText(lines: ShellOutputLine[]): string[] {
   return lines.map(joinSegments);
 }
-
-const GARDEN_LOGO_LINES = [
-  "      .-.",
-  "     (o o)   digital-garden-tty",
-  "      |O|    buffers all the way down",
-  "     /   \\   ----------------------------------",
-  "    |     |  ~/blog  ~/notes  ~/projects",
-  "    |     |",
-  "     \\___/",
-];
-
-export const GARDEN_LOGO = GARDEN_LOGO_LINES.join("\n");
-
-export function logoLine(text: string, face: ShellFace = "accent"): ShellOutputLine {
-  return shellLine([{ text, face }]);
-}

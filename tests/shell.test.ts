@@ -70,10 +70,12 @@ describe("shell parsing", () => {
 });
 
 describe("shell completion", () => {
-  it("completes command names", () => {
-    expect(shellCommandNames()).toContain("gardenfetch");
-    const result = shellCompletion("neof", "/");
-    expect(result.candidates).toContain("neofetch");
+  it("completes built-in and Emacs command names", () => {
+    expect(shellCommandNames()).toContain("emacs-version");
+    expect(shellCommandNames()).toContain("list-buffers");
+    expect(shellCommandNames()).not.toContain("neofetch");
+    const result = shellCompletion("emacs-v", "/");
+    expect(result.candidates).toContain("emacs-version");
   });
 
   it("completes VFS paths relative to cwd", () => {

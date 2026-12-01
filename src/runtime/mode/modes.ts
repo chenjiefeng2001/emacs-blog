@@ -21,9 +21,9 @@ const LIST_NAV: KeyBinding[] = [
 export const MODES: Record<string, ModeDefinition> = {
   dashboard: {
     name: "dashboard",
-    label: "Dashboard",
+    label: "Fundamental",
     description:
-      "The start page. Move through recent articles with n/p or the arrow keys and open with RET.",
+      "The *GNU Emacs* welcome buffer. Move through recent files with n/p or the arrow keys and open with RET.",
     bindings: [
       ...LIST_NAV,
       { sequence: "n", command: "forward-item", description: "Next article" },
@@ -32,7 +32,7 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "a", command: "blog-archive", description: "Browse the archive" },
       { sequence: "r", command: "recent-files", description: "Reading history" },
       { sequence: "R", command: "open-random-post", description: "Random article" },
-      { sequence: "g", command: "open-dashboard", description: "Refresh dashboard" },
+      { sequence: "g", command: "open-dashboard", description: "Refresh *GNU Emacs*" },
     ],
   },
   markdown: {
@@ -178,6 +178,7 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "RET", command: "open-this-item", description: "Open entry" },
       { sequence: "o", command: "dired-open-other-window", description: "Open in other window" },
       { sequence: "DEL", command: "directory-up", description: "Parent directory" },
+      { sequence: "^", command: "directory-up", description: "Parent directory" },
       { sequence: "g", command: "refresh-directory", description: "Refresh" },
       { sequence: "/", command: "filter-directory", description: "Filter entries" },
       { sequence: "s", command: "cycle-directory-sort", description: "Sort name/date/size" },
@@ -247,7 +248,9 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "n", command: "forward-item", description: "Next buffer" },
       { sequence: "p", command: "backward-item", description: "Previous buffer" },
       { sequence: "RET", command: "open-this-item", description: "Switch to buffer" },
-      { sequence: "d", command: "kill-this-item", description: "Kill buffer at point" },
+      { sequence: "d", command: "mark-this-item", description: "Mark buffer for deletion" },
+      { sequence: "u", command: "unmark-this-item", description: "Remove mark" },
+      { sequence: "x", command: "execute-marks", description: "Kill marked buffers" },
       { sequence: "q", command: "kill-this-buffer", description: "Close buffer list" },
     ],
   },

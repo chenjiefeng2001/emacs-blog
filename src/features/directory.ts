@@ -19,7 +19,16 @@ function compareEntries(a: DirectoryEntry, b: DirectoryEntry, sort: DirectorySor
 
 export function visibleDirectoryEntries(data: DirectoryData): DirectoryEntry[] {
   const needle = data.filter.trim().toLowerCase();
-  return data.entries
+  const parentPath =
+    data.path === "/" ? "/" : data.path.replace(/\/[^/]+$/, "") || "/";
+  const parent: DirectoryEntry = {
+    name: "..",
+    path: parentPath,
+    type: "directory",
+    size: 0,
+    modified: 0,
+  };
+  const entries = data.entries
     .filter((entry) => data.showHidden || !entry.name.startsWith("."))
     .filter(
       (entry) =>
@@ -28,6 +37,7 @@ export function visibleDirectoryEntries(data: DirectoryData): DirectoryEntry[] {
         entry.path.toLowerCase().includes(needle),
     )
     .sort((a, b) => compareEntries(a, b, data.sort));
+  return [parent, ...entries];
 }
 
 /** Backwards-compatible alias used by commands and views. */
