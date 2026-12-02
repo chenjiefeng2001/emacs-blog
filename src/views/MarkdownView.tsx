@@ -161,6 +161,8 @@ export function MarkdownView({
         if (line) {
           workspaceStore.getState().patchBuffer(buffer.id, {
             cursor: line.index,
+            column: 0,
+            goalColumn: 0,
             folds: (folds ?? []).filter((key) => !key.startsWith("h:") || !hidden.has(line.index)),
           });
         }
@@ -169,9 +171,14 @@ export function MarkdownView({
     }
 
     const path = buffer.path ?? "";
-    const resolved = resolveVfsPath(path, raw);
+    const targetPath = raw.split("#")[0] || raw;
+    const resolved = resolveVfsPath(path, targetPath);
     const vfs = getVirtualFilesystem();
-    if (raw.startsWith("~") || raw.startsWith("/") || /\.(md|mdx|org|pdf|png|jpg|jpeg|svg|webp|gif|txt|ts|tsx|js|json)$/i.test(raw)) {
+    if (
+      targetPath.startsWith("~") ||
+      targetPath.startsWith("/") ||
+      /\.(md|mdx|org|pdf|png|jpg|jpeg|svg|webp|gif|txt|ts|tsx|js|json)$/i.test(targetPath)
+    ) {
       if (vfs.exists(resolved)) {
         openPath(resolved);
         return;
@@ -242,7 +249,6 @@ export function MarkdownView({
       <div className="view source-buffer-view">
         <div className="emacs-buffer-view">
           <div className="emacs-line">
-            <span className="emacs-line-cursor" aria-hidden="true" />
             <span className="emacs-buffer-text">
               {buffer.error
                 ? `Cannot read ${buffer.path ?? buffer.name}: ${buffer.error}`
@@ -258,7 +264,6 @@ export function MarkdownView({
     <div className="view source-buffer-view">
       {buffer.draft && (
         <div className="emacs-buffer-line emacs-draft-line">
-          <span className="emacs-line-cursor" aria-hidden="true" />
           <span className="emacs-buffer-text emacs-face-todo">
             # DRAFT · published: false
           </span>
@@ -267,13 +272,19 @@ export function MarkdownView({
       <EmacsBufferView
         lines={lines}
         point={pointIndex}
+        column={buffer.column ?? 0}
         focused={focused}
         ariaLabel={`${buffer.name} (${format === "org" ? "Org" : "Markdown"})`}
         className="source-buffer"
-        onPointChange={(index) => {
+        highlightLine={false}
+        onPointChange={(index, column) => {
           const line = visible[index];
           if (!line) return;
-          workspaceStore.getState().patchBuffer(buffer.id, { cursor: line.index });
+          workspaceStore.getState().patchBuffer(buffer.id, {
+            cursor: line.index,
+            column,
+            goalColumn: column,
+          });
         }}
       />
     </div>

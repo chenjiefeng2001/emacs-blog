@@ -14,8 +14,33 @@ const LIST_NAV: KeyBinding[] = [
   { sequence: "k", command: "backward-item", description: "Previous item" },
   { sequence: "C-n", command: "forward-item", description: "Next item" },
   { sequence: "C-p", command: "backward-item", description: "Previous item" },
+  { sequence: "DOWN", command: "forward-item", description: "Next item" },
+  { sequence: "UP", command: "backward-item", description: "Previous item" },
   { sequence: "M-<", command: "first-item", description: "First item" },
   { sequence: "M->", command: "last-item", description: "Last item" },
+];
+
+/**
+ * Character-level point motion shared by Markdown and Org source buffers.
+ * These are the same keys an ordinary Emacs text buffer binds.
+ */
+const SOURCE_NAV: KeyBinding[] = [
+  { sequence: "C-f", command: "forward-char", description: "Forward char" },
+  { sequence: "C-b", command: "backward-char", description: "Backward char" },
+  { sequence: "RIGHT", command: "forward-char", description: "Forward char" },
+  { sequence: "LEFT", command: "backward-char", description: "Backward char" },
+  { sequence: "C-n", command: "next-line", description: "Next line" },
+  { sequence: "C-p", command: "previous-line", description: "Previous line" },
+  { sequence: "DOWN", command: "next-line", description: "Next line" },
+  { sequence: "UP", command: "previous-line", description: "Previous line" },
+  { sequence: "C-a", command: "move-beginning-of-line", description: "Beginning of line" },
+  { sequence: "C-e", command: "move-end-of-line", description: "End of line" },
+  { sequence: "HOME", command: "move-beginning-of-line", description: "Beginning of line" },
+  { sequence: "END", command: "move-end-of-line", description: "End of line" },
+  { sequence: "M-f", command: "forward-word", description: "Forward word" },
+  { sequence: "M-b", command: "backward-word", description: "Backward word" },
+  { sequence: "M-<", command: "beginning-of-buffer", description: "Beginning of buffer" },
+  { sequence: "M->", command: "end-of-buffer", description: "End of buffer" },
 ];
 
 export const MODES: Record<string, ModeDefinition> = {
@@ -41,6 +66,7 @@ export const MODES: Record<string, ModeDefinition> = {
     description:
       "A read-only text buffer in markdown-mode. Point moves line by line; RET follows the link at point and TAB folds the section.",
     bindings: [
+      ...SOURCE_NAV,
       { sequence: "j", command: "forward-item", description: "Next line" },
       { sequence: "k", command: "backward-item", description: "Previous line" },
       { sequence: "n", command: "forward-item", description: "Next line" },
@@ -67,6 +93,7 @@ export const MODES: Record<string, ModeDefinition> = {
     description:
       "An Org-mode note rendered as plain source text. TAB folds the section at point; TODO states are edited locally in this browser.",
     bindings: [
+      ...SOURCE_NAV,
       { sequence: "j", command: "forward-item", description: "Next line" },
       { sequence: "k", command: "backward-item", description: "Previous line" },
       { sequence: "n", command: "forward-item", description: "Next line" },

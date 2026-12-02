@@ -189,6 +189,19 @@ export function EshellView({ buffer, focused }: { buffer: AppBuffer; focused: bo
         return true;
       }
     }
+    if (event.altKey && !event.ctrlKey && !event.metaKey) {
+      const lower = key.toLowerCase();
+      if (lower === "p") {
+        event.preventDefault();
+        recall(-1);
+        return true;
+      }
+      if (lower === "n") {
+        event.preventDefault();
+        recall(1);
+        return true;
+      }
+    }
     if (completions.length > 0) setCompletions([]);
     return false;
   };

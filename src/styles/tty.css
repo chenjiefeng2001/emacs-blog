@@ -583,6 +583,21 @@ body,
   overflow-wrap: anywhere;
 }
 
+/* The tty block cursor, inline over the character at point. */
+.emacs-cursor {
+  display: inline;
+  background: var(--fg);
+  color: var(--bg);
+  white-space: inherit;
+}
+
+.emacs-cursor.is-hollow {
+  background: transparent;
+  color: inherit;
+  outline: 1px solid var(--fg);
+  outline-offset: -1px;
+}
+
 /* A run of characters with one Emacs face. Actions are still plain text. */
 .emacs-face {
   display: inline;

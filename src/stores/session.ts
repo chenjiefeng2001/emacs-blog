@@ -55,6 +55,8 @@ export interface BufferSnapshot {
   route?: string;
   mode?: string;
   cursor?: number;
+  column?: number;
+  goalColumn?: number;
   scratchText?: string;
   listing?: ListingData;
   search?: SearchData;
@@ -115,6 +117,8 @@ const bufferSchema = z.object({
   route: z.string().optional(),
   mode: z.string().optional(),
   cursor: z.number().optional(),
+  column: z.number().optional(),
+  goalColumn: z.number().optional(),
   scratchText: z.string().optional(),
   listing: z.unknown().optional(),
   search: z.unknown().optional(),
@@ -295,6 +299,8 @@ function serializeBuffers(): BufferSnapshot[] {
       route: buffer.route,
       mode: buffer.mode,
       cursor: buffer.cursor,
+      column: buffer.column,
+      goalColumn: buffer.goalColumn,
       scratchText: buffer.scratchText,
       listing: buffer.listing,
       search: buffer.search,

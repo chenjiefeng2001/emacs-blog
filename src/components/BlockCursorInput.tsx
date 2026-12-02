@@ -1,5 +1,7 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { workspaceStore } from "@/stores/workspaceStore";
+import { killText, yankText } from "@/runtime/input/killRing";
 
 export interface BlockCursorHandle {
   focus(): void;
@@ -20,6 +22,10 @@ interface BlockCursorInputProps {
   autoFocus?: boolean;
 }
 
+function isWordChar(char: string | undefined): boolean {
+  return Boolean(char && /[\p{L}\p{N}_]/u.test(char));
+}
+
 /**
  * A terminal input: a transparent native input captures focus, IME and
  * selection, while a three-span text layer paints a real block cursor.
@@ -34,10 +40,16 @@ export const BlockCursorInput = forwardRef<BlockCursorHandle, BlockCursorInputPr
   ) {
     const inputRef = useRef<HTMLInputElement>(null);
     const [caret, setCaret] = useState(value.length);
+    /** Caret position synchronously, so undo snapshots never use a stale render. */
+    const caretRef = useRef(value.length);
     const [focused, setFocused] = useState(Boolean(autoFocus));
     const [composition, setComposition] = useState<{ start: number; length: number } | null>(
       null,
     );
+    /** True while a value change originates in this component (typing/editing). */
+    const localEdit = useRef(false);
+    /** Small per-field undo stack for `C-/` and `C-_`. */
+    const undoStack = useRef<Array<{ value: string; caret: number }>>([]);
 
     useImperativeHandle(ref, () => ({
       focus() {
@@ -48,19 +60,62 @@ export const BlockCursorInput = forwardRef<BlockCursorHandle, BlockCursorInputPr
         if (!input) return;
         const end = input.value.length;
         input.setSelectionRange(end, end);
+        caretRef.current = end;
         setCaret(end);
       },
     }));
 
+    /**
+     * History recall and completion replace the whole value from outside. In
+     * Emacs point moves to the end of the newly inserted text, so mirror that
+     * instead of leaving the caret at an arbitrary old offset.
+     */
+    useEffect(() => {
+      if (composition) return;
+      const input = inputRef.current;
+      if (!input) return;
+      if (localEdit.current) {
+        localEdit.current = false;
+        return;
+      }
+      const end = value.length;
+      caretRef.current = end;
+      setCaret(end);
+      input.setSelectionRange(end, end);
+      undoStack.current = [];
+    }, [value, composition]);
+
     const syncCaret = (input: HTMLInputElement | null) => {
       if (!input) return 0;
       const position = input.selectionStart ?? input.value.length;
+      caretRef.current = position;
       setCaret(position);
       return position;
     };
 
+    const recordUndo = (position: number = caretRef.current) => {
+      undoStack.current.push({ value, caret: position });
+      if (undoStack.current.length > 200) undoStack.current.shift();
+    };
+
+    const undo = (): boolean => {
+      const entry = undoStack.current.pop();
+      if (!entry) return false;
+      localEdit.current = true;
+      onChange(entry.value);
+      caretRef.current = entry.caret;
+      setCaret(entry.caret);
+      requestAnimationFrame(() => {
+        inputRef.current?.setSelectionRange(entry.caret, entry.caret);
+      });
+      return true;
+    };
+
     const setValue = (next: string, nextCaret: number) => {
+      recordUndo(inputRef.current?.selectionStart ?? caretRef.current);
+      localEdit.current = true;
       onChange(next);
+      caretRef.current = nextCaret;
       setCaret(nextCaret);
       requestAnimationFrame(() => {
         const input = inputRef.current;
@@ -74,71 +129,143 @@ export const BlockCursorInput = forwardRef<BlockCursorHandle, BlockCursorInputPr
       if (!input) return false;
       const start = input.selectionStart ?? 0;
       const end = input.selectionEnd ?? start;
-      const compress = event.ctrlKey || event.metaKey;
+      const ctrl = event.ctrlKey || event.metaKey;
+      const alt = event.altKey;
+      const lower = event.key.toLowerCase();
 
-      if (compress && !event.altKey && event.key.toLowerCase() === "a") {
-        event.preventDefault();
-        input.setSelectionRange(0, 0);
-        setCaret(0);
+      /** Kill `[from, to)` into the ring and collapse point at `from`. */
+      const killRange = (from: number, to: number, append = false) => {
+        if (to <= from) return false;
+        killText(value.slice(from, to), append);
+        setValue(value.slice(0, from) + value.slice(to), from);
         return true;
-      }
-      if (compress && !event.altKey && event.key.toLowerCase() === "e") {
-        event.preventDefault();
-        const position = value.length;
+      };
+
+      const moveTo = (position: number) => {
         input.setSelectionRange(position, position);
+        caretRef.current = position;
         setCaret(position);
+      };
+
+      const backwardWord = (from: number) => {
+        let position = from;
+        while (position > 0 && !isWordChar(value[position - 1])) position -= 1;
+        while (position > 0 && isWordChar(value[position - 1])) position -= 1;
+        return position;
+      };
+
+      const forwardWord = (from: number) => {
+        let position = from;
+        while (position < value.length && !isWordChar(value[position])) position += 1;
+        while (position < value.length && isWordChar(value[position])) position += 1;
+        return position;
+      };
+
+      if (ctrl && !alt && (event.key === "/" || event.key === "_")) {
+        event.preventDefault();
+        if (!undo()) workspaceStore.getState().pushMessage("No further undo information", "hint");
         return true;
       }
-      if (compress && !event.altKey && event.key.toLowerCase() === "b") {
+      if (ctrl && !alt && lower === "a") {
         event.preventDefault();
-        const position = Math.max(0, start - 1);
-        input.setSelectionRange(position, position);
-        setCaret(position);
+        moveTo(0);
         return true;
       }
-      if (compress && !event.altKey && event.key.toLowerCase() === "f") {
+      if (ctrl && !alt && lower === "e") {
         event.preventDefault();
-        const position = Math.min(value.length, end + 1);
-        input.setSelectionRange(position, position);
-        setCaret(position);
+        moveTo(value.length);
         return true;
       }
-      if (event.altKey && event.key.toLowerCase() === "b") {
+      if (ctrl && !alt && lower === "b") {
         event.preventDefault();
-        const head = value.slice(0, start).replace(/\s+$/, "");
-        const trimmed = head.replace(/[^\s]*$/, "");
-        const position = trimmed.length;
-        input.setSelectionRange(position, position);
-        setCaret(position);
+        moveTo(end > start ? start : Math.max(0, start - 1));
         return true;
       }
-      if (event.altKey && event.key.toLowerCase() === "f") {
+      if (ctrl && !alt && lower === "f") {
         event.preventDefault();
-        const rest = value.slice(end);
-        const match = /\s*\S+/.exec(rest);
-        const position = end + (match ? match[0].length : 0);
-        input.setSelectionRange(position, position);
-        setCaret(position);
+        moveTo(start < end ? end : Math.min(value.length, end + 1));
         return true;
       }
-      if (compress && !event.altKey && event.key.toLowerCase() === "k") {
+      if (ctrl && !alt && lower === "d") {
         event.preventDefault();
-        const prefix = value.slice(0, start);
-        setValue(prefix, prefix.length);
+        if (end > start) return killRange(start, end);
+        if (start < value.length) {
+          killText(value[start]);
+          setValue(value.slice(0, start) + value.slice(start + 1), start);
+          return true;
+        }
         return true;
       }
-      if (compress && !event.altKey && event.key.toLowerCase() === "u") {
+      if (ctrl && !alt && lower === "k") {
         event.preventDefault();
-        const next = value.slice(end);
-        setValue(next, 0);
+        // `kill-line`: point to end of line, selection ignored like Emacs.
+        return killRange(start, value.length);
+      }
+      if (ctrl && !alt && lower === "y") {
+        event.preventDefault();
+        const yank = yankText();
+        if (!yank) {
+          workspaceStore.getState().pushMessage("No kill ring entry", "hint");
+          return true;
+        }
+        // `yank` inserts at point and leaves point after the inserted text.
+        setValue(value.slice(0, start) + yank + value.slice(end), start + yank.length);
         return true;
       }
-      if (compress && !event.altKey && event.key.toLowerCase() === "w") {
+      if (ctrl && !alt && lower === "w") {
         event.preventDefault();
-        const head = value.slice(0, start).replace(/\s+$/, "");
-        const keep = head.replace(/[^\s]*$/, "");
-        const next = keep + value.slice(end);
-        setValue(next, keep.length);
+        if (end > start) return killRange(start, end);
+        workspaceStore.getState().pushMessage("The mark is not set now, so there is no region", "hint");
+        return true;
+      }
+      if (ctrl && !alt && lower === "u") {
+        // Emacs universal-argument prefix. Numeric prefixes are out of scope,
+        // but the key must not fall through to the browser's view-source
+        // command. Echo the prefix the way Emacs does while it waits.
+        event.preventDefault();
+        workspaceStore.getState().echoTemporary("C-u", "hint");
+        return true;
+      }
+      if (alt && event.key === "Backspace") {
+        event.preventDefault();
+        return killRange(backwardWord(start), start, true);
+      }
+      if (alt && event.key === "Delete") {
+        event.preventDefault();
+        return killRange(start, forwardWord(end));
+      }
+      if ((alt || ctrl) && event.key === "ArrowLeft") {
+        event.preventDefault();
+        moveTo(backwardWord(start));
+        return true;
+      }
+      if ((alt || ctrl) && event.key === "ArrowRight") {
+        event.preventDefault();
+        moveTo(forwardWord(end));
+        return true;
+      }
+      if (alt && !ctrl && lower === "b") {
+        event.preventDefault();
+        moveTo(backwardWord(start));
+        return true;
+      }
+      if (alt && !ctrl && lower === "f") {
+        event.preventDefault();
+        moveTo(forwardWord(end));
+        return true;
+      }
+      if (alt && !ctrl && lower === "d") {
+        event.preventDefault();
+        return killRange(start, forwardWord(start));
+      }
+      if (alt && (event.key === "<" || (event.code === "Comma" && event.shiftKey))) {
+        event.preventDefault();
+        moveTo(0);
+        return true;
+      }
+      if (alt && (event.key === ">" || (event.code === "Period" && event.shiftKey))) {
+        event.preventDefault();
+        moveTo(value.length);
         return true;
       }
       return false;
@@ -197,6 +324,8 @@ export const BlockCursorInput = forwardRef<BlockCursorHandle, BlockCursorInputPr
           value={value}
           onChange={(event) => {
             const next = event.target.value;
+            if (!composition) recordUndo(caretRef.current);
+            localEdit.current = true;
             if (composition) {
               setComposition({
                 start: composition.start,

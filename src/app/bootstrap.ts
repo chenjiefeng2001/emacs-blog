@@ -54,11 +54,25 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
       case "markdown":
         if (descriptor.path && vfs.getNode(descriptor.path)?.type === "file") {
           id = ensureFileBuffer(descriptor.path);
+          if (id) {
+            workspaceStore.getState().patchBuffer(id, {
+              cursor: descriptor.cursor,
+              column: descriptor.column,
+              goalColumn: descriptor.goalColumn,
+            });
+          }
         }
         break;
       case "org":
         if (descriptor.path && vfs.getNode(descriptor.path)?.type === "file") {
           id = ensureFileBuffer(descriptor.path);
+          if (id) {
+            workspaceStore.getState().patchBuffer(id, {
+              cursor: descriptor.cursor,
+              column: descriptor.column,
+              goalColumn: descriptor.goalColumn,
+            });
+          }
         }
         break;
       case "pdf":
@@ -92,6 +106,8 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
           route: descriptor.route,
           mode: descriptor.mode,
           cursor: descriptor.cursor,
+          column: descriptor.column,
+          goalColumn: descriptor.goalColumn,
           scratchText: descriptor.scratchText,
           listing: descriptor.listing,
           search: descriptor.search,

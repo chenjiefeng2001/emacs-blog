@@ -330,6 +330,14 @@ export function dispatchKey(event: KeyEventLike): DispatchResult {
       }
       return "ignored";
     }
+    // Every Emacs buffer implicitly binds self-insert-command to printable
+    // keys. Our text buffers are read-only, so typing must report that instead
+    // of silently doing nothing.
+    const isPlainChar = token === "SPC" || (token.length === 1 && !/^[CM]-/.test(token));
+    if (!fromTextInput && isPlainChar) {
+      void commandRegistry.invoke("self-insert-command", getCommandContext(), [token]);
+      return "handled";
+    }
     return "ignored";
   }
 

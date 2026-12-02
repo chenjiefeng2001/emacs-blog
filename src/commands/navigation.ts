@@ -28,7 +28,6 @@ import { scrollEdge, scrollLines, scrollPage } from "@/runtime/window/scrolling"
 import {
   firstVisibleLine,
   foldedRanges,
-  nextVisibleLine,
   parseArticleSource,
 } from "@/features/articleBuffer";
 
@@ -57,20 +56,68 @@ function articleModel(buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>) 
   return { lines, hidden: foldedRanges(lines, buffer.folds) };
 }
 
+function patchArticlePoint(
+  buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>,
+  line: number,
+  column: number,
+  goalColumn = column,
+) {
+  workspaceStore.getState().patchBuffer(buffer.id, {
+    cursor: line,
+    column,
+    goalColumn,
+  });
+}
+
+/** Strict neighbour lookup: unlike `nextVisibleLine`, does not wrap at edges. */
+function adjacentVisibleLine(
+  lines: ReturnType<typeof parseArticleSource>,
+  hidden: Set<number>,
+  from: number,
+  direction: 1 | -1,
+): number {
+  for (let index = from + direction; index >= 0 && index < lines.length; index += direction) {
+    if (!hidden.has(index)) return index;
+  }
+  return from;
+}
+
+function articleLineText(
+  lines: ReturnType<typeof parseArticleSource>,
+  index: number,
+): string {
+  return lines[index]?.text ?? "";
+}
+
+function isWordChar(char: string | undefined): boolean {
+  return Boolean(char && /[\p{L}\p{N}_]/u.test(char));
+}
+
 function moveArticlePoint(
   buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>,
   direction: 1 | -1,
 ) {
   const { lines, hidden } = articleModel(buffer);
-  const next = nextVisibleLine(lines, hidden, buffer.cursor ?? 0, direction);
-  workspaceStore.getState().patchBuffer(buffer.id, { cursor: next });
+  const from = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+  const next = adjacentVisibleLine(lines, hidden, from, direction);
+  if (next === from) {
+    workspaceStore
+      .getState()
+      .pushMessage(direction > 0 ? "End of buffer" : "Beginning of buffer", "hint");
+    return;
+  }
+  const goal = buffer.goalColumn ?? buffer.column ?? 0;
+  patchArticlePoint(buffer, next, Math.min(goal, articleLineText(lines, next).length), goal);
 }
 
 function articleEdge(buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>, end: boolean) {
   const { lines, hidden } = articleModel(buffer);
-  workspaceStore.getState().patchBuffer(buffer.id, {
-    cursor: firstVisibleLine(lines, hidden, end),
-  });
+  const index = firstVisibleLine(lines, hidden, end);
+  patchArticlePoint(
+    buffer,
+    index,
+    end ? articleLineText(lines, index).length : 0,
+  );
 }
 
 function articleHeading(
@@ -80,26 +127,44 @@ function articleHeading(
   const { lines, hidden } = articleModel(buffer);
   const from = buffer.cursor ?? 0;
   if (direction > 0) {
-    const next = lines.find((line) => line.kind === "heading" && line.index > from);
+    const next = lines.find(
+      (line) => line.kind === "heading" && line.index > from && !hidden.has(line.index),
+    );
     if (!next) return false;
-    workspaceStore.getState().patchBuffer(buffer.id, { cursor: next.index });
+    patchArticlePoint(buffer, next.index, 0);
     return true;
   }
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     const line = lines[index];
     if (line.kind === "heading" && line.index < from && !hidden.has(line.index)) {
-      workspaceStore.getState().patchBuffer(buffer.id, { cursor: line.index });
+      patchArticlePoint(buffer, line.index, 0);
       return true;
     }
   }
-  workspaceStore.getState().patchBuffer(buffer.id, { cursor: 0 });
+  patchArticlePoint(buffer, 0, 0);
   return true;
 }
 
 function selectedArticleLine(): HTMLElement | null {
   return document.querySelector<HTMLElement>(
-    ".window-pane.is-focused .emacs-buffer-line.is-selected",
+    ".window-pane.is-focused .emacs-buffer-line[data-selected='true']",
   );
+}
+
+function currentArticleState() {
+  const buffer = getCurrentBuffer();
+  if (!buffer || !isArticleBuffer(buffer)) return null;
+  const { lines, hidden } = articleModel(buffer);
+  return { buffer, lines, hidden };
+}
+
+function moveArticlePointFromCommand(direction: 1 | -1) {
+  const buffer = getCurrentBuffer();
+  if (!buffer || !isArticleBuffer(buffer)) {
+    workspaceStore.getState().pushMessage("This command needs a text buffer", "hint");
+    return;
+  }
+  moveArticlePoint(buffer, direction);
 }
 
 export function registerNavigationCommands(registry: CommandRegistry): void {
@@ -324,7 +389,14 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
 
       if (isArticleBuffer(buffer)) {
         const line = selectedArticleLine();
-        const action = line?.querySelector<HTMLElement>("[data-emacs-action]");
+        const column = buffer.column ?? 0;
+        const action = line
+          ? [...line.querySelectorAll<HTMLElement>("[data-emacs-action]")].find((element) => {
+              const start = Number(element.dataset.spanStart ?? -1);
+              const end = Number(element.dataset.spanEnd ?? -1);
+              return column >= start && column < end;
+            })
+          : undefined;
         if (action) {
           action.click();
           return;
@@ -521,6 +593,187 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Go to the end of the buffer",
     run() {
       scrollEdge("bottom");
+    },
+  });
+
+  registry.register({
+    name: "forward-char",
+    description: "Move point forward one character",
+    run() {
+      const state = currentArticleState();
+      if (!state) {
+        workspaceStore.getState().pushMessage("This command needs a text buffer", "hint");
+        return;
+      }
+      const { buffer, lines, hidden } = state;
+      const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+      const text = articleLineText(lines, index);
+      const column = Math.min(Math.max(0, buffer.column ?? 0), text.length);
+      if (column < text.length) {
+        patchArticlePoint(buffer, index, column + 1);
+        return;
+      }
+      const next = adjacentVisibleLine(lines, hidden, index, 1);
+      if (next === index) {
+        workspaceStore.getState().pushMessage("End of buffer", "hint");
+        return;
+      }
+      patchArticlePoint(buffer, next, 0);
+    },
+  });
+
+  registry.register({
+    name: "backward-char",
+    description: "Move point backward one character",
+    run() {
+      const state = currentArticleState();
+      if (!state) {
+        workspaceStore.getState().pushMessage("This command needs a text buffer", "hint");
+        return;
+      }
+      const { buffer, lines, hidden } = state;
+      const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+      const column = Math.min(Math.max(0, buffer.column ?? 0), articleLineText(lines, index).length);
+      if (column > 0) {
+        patchArticlePoint(buffer, index, column - 1);
+        return;
+      }
+      const previous = adjacentVisibleLine(lines, hidden, index, -1);
+      if (previous === index) {
+        workspaceStore.getState().pushMessage("Beginning of buffer", "hint");
+        return;
+      }
+      patchArticlePoint(buffer, previous, articleLineText(lines, previous).length);
+    },
+  });
+
+  registry.register({
+    name: "next-line",
+    description: "Move point to the next line",
+    run() {
+      moveArticlePointFromCommand(1);
+    },
+  });
+
+  registry.register({
+    name: "previous-line",
+    description: "Move point to the previous line",
+    run() {
+      moveArticlePointFromCommand(-1);
+    },
+  });
+
+  registry.register({
+    name: "move-beginning-of-line",
+    description: "Move point to the beginning of the line",
+    run() {
+      const state = currentArticleState();
+      if (!state) return;
+      const { buffer, lines } = state;
+      const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+      patchArticlePoint(buffer, index, 0);
+    },
+  });
+
+  registry.register({
+    name: "move-end-of-line",
+    description: "Move point to the end of the line",
+    run() {
+      const state = currentArticleState();
+      if (!state) return;
+      const { buffer, lines } = state;
+      const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+      patchArticlePoint(buffer, index, articleLineText(lines, index).length);
+    },
+  });
+
+  registry.register({
+    name: "forward-word",
+    description: "Move point forward one word",
+    run() {
+      const state = currentArticleState();
+      if (!state) return;
+      const { buffer, lines, hidden } = state;
+      let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+      let column = Math.min(Math.max(0, buffer.column ?? 0), articleLineText(lines, index).length);
+      for (;;) {
+        const text = articleLineText(lines, index);
+        let position = column;
+        while (position < text.length && !isWordChar(text[position])) position += 1;
+        if (position < text.length) {
+          while (position < text.length && isWordChar(text[position])) position += 1;
+          patchArticlePoint(buffer, index, position);
+          return;
+        }
+        const next = adjacentVisibleLine(lines, hidden, index, 1);
+        if (next === index) {
+          patchArticlePoint(buffer, index, text.length);
+          workspaceStore.getState().pushMessage("End of buffer", "hint");
+          return;
+        }
+        index = next;
+        column = 0;
+      }
+    },
+  });
+
+  registry.register({
+    name: "backward-word",
+    description: "Move point backward one word",
+    run() {
+      const state = currentArticleState();
+      if (!state) return;
+      const { buffer, lines, hidden } = state;
+      let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+      let column = Math.min(Math.max(0, buffer.column ?? 0), articleLineText(lines, index).length);
+      for (;;) {
+        const text = articleLineText(lines, index);
+        let position = column;
+        while (position > 0 && !isWordChar(text[position - 1])) position -= 1;
+        if (position > 0) {
+          while (position > 0 && isWordChar(text[position - 1])) position -= 1;
+          patchArticlePoint(buffer, index, position);
+          return;
+        }
+        const previous = adjacentVisibleLine(lines, hidden, index, -1);
+        if (previous === index) {
+          patchArticlePoint(buffer, index, 0);
+          workspaceStore.getState().pushMessage("Beginning of buffer", "hint");
+          return;
+        }
+        index = previous;
+        column = articleLineText(lines, index).length;
+      }
+    },
+  });
+
+  registry.register({
+    name: "beginning-of-buffer",
+    description: "Move point to the beginning of the buffer",
+    run() {
+      const state = currentArticleState();
+      if (!state) return;
+      articleEdge(state.buffer, false);
+    },
+  });
+
+  registry.register({
+    name: "end-of-buffer",
+    description: "Move point to the end of the buffer",
+    run() {
+      const state = currentArticleState();
+      if (!state) return;
+      articleEdge(state.buffer, true);
+    },
+  });
+
+  registry.register({
+    name: "self-insert-command",
+    description: "Insert a character (read-only buffers signal an error)",
+    run() {
+      const buffer = getCurrentBuffer();
+      const name = buffer?.name ?? "*scratch*";
+      workspaceStore.getState().pushMessage(`Buffer is read-only: #<buffer ${name}>`, "error");
     },
   });
 

@@ -282,6 +282,10 @@ export interface AppBuffer {
   folds?: string[];
   /** Absolute point (0-based source line) for text buffers. */
   cursor?: number;
+  /** Point column (0-based character offset) inside a text buffer line. */
+  column?: number;
+  /** Goal column kept across vertical motion, as in Emacs. */
+  goalColumn?: number;
   /** Transient read-only flag for drafts in dev. */
   draft?: boolean;
 }

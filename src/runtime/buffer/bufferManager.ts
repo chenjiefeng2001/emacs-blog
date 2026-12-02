@@ -55,6 +55,8 @@ export interface CreateBufferInput {
   source?: string;
   folds?: string[];
   cursor?: number;
+  column?: number;
+  goalColumn?: number;
   draft?: boolean;
 }
 
@@ -99,6 +101,8 @@ export function ensureBuffer(input: CreateBufferInput): string {
     source: input.source,
     folds: input.folds,
     cursor: input.cursor,
+    column: input.column,
+    goalColumn: input.goalColumn,
     draft: input.draft,
   };
   state.upsertBuffer(buffer);

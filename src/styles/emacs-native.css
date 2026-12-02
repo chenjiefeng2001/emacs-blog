@@ -10,7 +10,6 @@
   /* 24px is both the Emacs grid rhythm and the minimum pointer target. */
   --emacs-line-height: max(21px, calc(var(--font-size) * 1.4));
   --emacs-cursor-width: 1ch;
-  --emacs-gutter: 2ch;
   --emacs-fringe-width: 8px;
 }
 
@@ -267,14 +266,6 @@ button:hover {
 .emacs-line.is-selected {
   background: var(--selection);
   color: var(--fg);
-}
-
-.emacs-line-cursor {
-  flex: 0 0 var(--emacs-gutter);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
 }
 
 .emacs-point {
