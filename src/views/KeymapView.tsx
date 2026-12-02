@@ -7,6 +7,7 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 export function KeymapView({
   buffer,
@@ -57,47 +58,42 @@ export function KeymapView({
           {rows.length} effective global binding(s) · {Object.keys(overrides).length} override(s)
         </span>
         <span className="view-actions">
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
             disabled={!selected || selected.unbound}
             onClick={() => runCommand("rebind-key-at-point")}
           >
             [rebind]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             disabled={!selected}
             onClick={() => runCommand("unbind-key-at-point")}
           >
             [unbind]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("reset-keymap")}
           >
             [reset all]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("kill-this-buffer")}
           >
             [close]
-          </button>
+          </EmacsTextAction>
         </span>
       </div>
 
       <div className="keymap-toolbar">
-        <button
-          type="button"
+        <EmacsTextAction
           className="emacs-text-button"
           onClick={() => runCommand("set-key-binding")}
         >
           [add / override binding]
-        </button>
+        </EmacsTextAction>
         <span>
           New bindings apply immediately and are stored in this browser. M-x cannot be unbound; it is
           the escape hatch when a binding goes wrong.

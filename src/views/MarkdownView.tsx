@@ -1,470 +1,281 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
-import type { AppBuffer } from "@/shared/types";
-import { runCommand } from "@/app/runCommand";
+import { useEffect, useMemo } from "react";
+import type { AppBuffer, DocumentFormat } from "@/shared/types";
+import {
+  parseArticleSource,
+  foldedRanges,
+  findArticleLinks,
+  type ArticleLine,
+} from "@/features/articleBuffer";
 import { ensurePostForBuffer } from "@/features/postService";
-import { openPath, openRoutePath } from "@/runtime/buffer/bufferManager";
-import { syncOrgTodoOverrides, toggleOrgFold } from "@/features/org";
-import { toggleTodoOverride } from "@/features/todos";
+import { ensureSourceForBuffer } from "@/features/sourceService";
+import { openPath } from "@/runtime/buffer/bufferManager";
+import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
+import { resolveVfsPath } from "@/shared/paths";
 import { workspaceStore } from "@/stores/workspaceStore";
-import { usePreferences, useWorkspace } from "@/stores/hooks";
+import { usePreferences } from "@/stores/hooks";
+import {
+  EmacsBufferView,
+  type EmacsBufferLine,
+  type EmacsTextSpan,
+} from "@/components/emacs/EmacsBufferView";
 
-interface LinkHintBadge {
-  key: string;
-  top: number;
-  left: number;
-  href: string;
-  route?: string;
-  asset?: string;
-  external: boolean;
-}
+type Face = EmacsTextSpan["face"];
 
-const HINT_ALPHABET = "asdfghjklqwertyuiopzxcvbnm".split("");
-
-function hintKeys(count: number): string[] {
-  if (count <= HINT_ALPHABET.length) return HINT_ALPHABET.slice(0, count);
-  const keys: string[] = [...HINT_ALPHABET];
-  for (const first of HINT_ALPHABET) {
-    for (const second of HINT_ALPHABET) {
-      if (keys.length >= count) return keys;
-      keys.push(`${first}${second}`);
-    }
+/** Font-lock the non-link parts of a source line. */
+function fontLockPlain(text: string): EmacsTextSpan[] {
+  const spans: EmacsTextSpan[] = [];
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]|TODO|DONE)/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  const push = (value: string, face: Face) => {
+    if (value) spans.push({ text: value, face });
+  };
+  while ((match = pattern.exec(text))) {
+    push(text.slice(cursor, match.index), "default");
+    const token = match[0];
+    if (token.startsWith("**")) push(token, "bold");
+    else if (token.startsWith("`")) push(token, "string");
+    else if (token.startsWith("[")) push(token, "link");
+    else if (token === "DONE") push(token, "done");
+    else push(token, "todo");
+    cursor = match.index + token.length;
   }
-  return keys.slice(0, count);
+  push(text.slice(cursor), "default");
+  return spans;
 }
 
-/**
- * An article is just a read-only buffer. Its chrome is the Org keyword header
- * plus the body; headings use org/markdown stars, code blocks use
- * #+begin_src / #+end_src, and links are followed with RET or ace-link hints.
- */
+function inlineSpans(
+  text: string,
+  format: DocumentFormat,
+  follow: (target: string) => void,
+): EmacsTextSpan[] {
+  const links = findArticleLinks(text, format);
+  if (links.length === 0) return fontLockPlain(text);
+  const spans: EmacsTextSpan[] = [];
+  let cursor = 0;
+  for (const link of links) {
+    if (link.start > cursor) spans.push(...fontLockPlain(text.slice(cursor, link.start)));
+    spans.push({
+      text: link.raw,
+      face: "link",
+      action: () => follow(link.target),
+    });
+    cursor = link.end;
+  }
+  if (cursor < text.length) spans.push(...fontLockPlain(text.slice(cursor)));
+  return spans;
+}
+
+function headingSpans(line: ArticleLine, format: DocumentFormat): EmacsTextSpan[] {
+  const prefix =
+    format === "org" ? `${"*".repeat(line.level ?? 1)} ` : `${"#".repeat(line.level ?? 1)} `;
+  const spans: EmacsTextSpan[] = [{ text: prefix, face: "comment" }];
+  if (line.todoState) {
+    spans.push({
+      text: `${line.todoState} `,
+      face: line.todoState === "DONE" ? "done" : "todo",
+    });
+  }
+  const level = line.level ?? 1;
+  const face: Face = level === 1 ? "heading-1" : level === 2 ? "heading-2" : "heading-3";
+  spans.push({ text: line.headingText ?? "", face });
+  return spans;
+}
+
 export function MarkdownView({
   buffer,
-  windowId,
   focused,
 }: {
   buffer: AppBuffer;
   windowId: string;
   focused: boolean;
 }) {
-  const post = buffer.post;
-  const articleRef = useRef<HTMLDivElement>(null);
-  const hintsRef = useRef<LinkHintBadge[]>([]);
-  const [hints, setHints] = useState<LinkHintBadge[]>([]);
-  const linkHintsActive = useWorkspace((state) => state.linkHintsActive);
-  const outlineOpen = useWorkspace((state) => state.outlineOpen);
   const todoOverrides = usePreferences((state) => state.todoOverrides);
-  const isOrg = post?.format === "org";
-  const localTodoCount = post?.todos
-    ? post.todos.filter((todo) => todoOverrides[todo.id]).length
-    : 0;
-
-  // Reflect local TODO overrides in the static Org HTML.
-  useEffect(() => {
-    if (!isOrg || !post) return;
-    syncOrgTodoOverrides(articleRef.current, post.todos ?? [], todoOverrides);
-  }, [isOrg, post, todoOverrides]);
+  const format: DocumentFormat =
+    buffer.type === "org" || buffer.post?.format === "org" ? "org" : "markdown";
+  const source = buffer.source;
+  const folds = buffer.folds;
 
   useEffect(() => {
     if (buffer.post || buffer.loading || buffer.error) return;
     void ensurePostForBuffer(buffer.id).catch(() => undefined);
   }, [buffer.id, buffer.post, buffer.loading, buffer.error]);
 
-  // Deep-link anchors: scroll after the article HTML is in the DOM.
   useEffect(() => {
-    if (!post) return;
-    const applyHash = () => {
-      const id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-      if (!id) return;
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    applyHash();
-    window.addEventListener("hashchange", applyHash);
-    return () => window.removeEventListener("hashchange", applyHash);
-  }, [post?.route]);
+    if (buffer.source || !buffer.path) return;
+    void ensureSourceForBuffer(buffer.id, buffer.post).catch(() => undefined);
+  }, [buffer.id, buffer.path, buffer.post, buffer.source]);
 
-  // Link hints (ace-link style): no character cursor required.
-  useEffect(() => {
-    if (!linkHintsActive || !focused || !post) return;
-    const article = articleRef.current;
-    if (!article) return;
+  const parsed = useMemo(
+    () =>
+      source
+        ? parseArticleSource(source, {
+            format,
+            todos: buffer.post?.todos,
+            todoOverrides,
+          })
+        : [],
+    [source, format, buffer.post?.todos, todoOverrides],
+  );
 
-    const anchors = [
-      ...article.querySelectorAll<HTMLAnchorElement>(
-        "a[data-internal-route], a[data-asset-path], a[href^='http'], a[href^='#']",
-      ),
-    ];
+  const hidden = useMemo(() => foldedRanges(parsed, folds), [parsed, folds]);
+  const visible = useMemo(
+    () => parsed.filter((line) => !hidden.has(line.index)),
+    [parsed, hidden],
+  );
 
-    const visible = anchors
-      .map((anchor) => {
-        const rect = anchor.getBoundingClientRect();
-        return { anchor, rect };
-      })
-      .filter(
-        ({ rect }) =>
-          rect.width > 0 &&
-          rect.height > 0 &&
-          rect.bottom > 0 &&
-          rect.top < window.innerHeight - 4,
+  const pointLine = Math.min(
+    Math.max(0, buffer.cursor ?? 0),
+    Math.max(0, parsed.length - 1),
+  );
+
+  const pointIndex = useMemo(() => {
+    const exact = visible.findIndex((line) => line.index === pointLine);
+    if (exact >= 0) return exact;
+    let best = 0;
+    for (let index = 0; index < visible.length; index += 1) {
+      if (visible[index].index <= pointLine) best = index;
+      else break;
+    }
+    return best;
+  }, [visible, pointLine]);
+
+  const follow = (target: string) => {
+    const raw = target.replace(/^file:/i, "").replace(/::.*$/, "");
+    if (/^(https?:|mailto:)/i.test(raw)) {
+      window.open(raw, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (raw.startsWith("#")) {
+      const id = decodeURIComponent(raw.slice(1));
+      const post = buffer.post;
+      const heading = post?.headings.find(
+        (entry) =>
+          entry.id === id ||
+          entry.text.toLowerCase().replace(/[^a-z0-9]+/g, "-") === id.toLowerCase(),
       );
-
-    if (visible.length === 0) {
-      workspaceStore.getState().pushMessage("No visible links to follow", "hint");
-      workspaceStore.getState().setLinkHintsActive(false);
+      if (heading) {
+        const line = parsed.find(
+          (entry) => entry.headingText?.trim() === heading.text.trim(),
+        );
+        if (line) {
+          workspaceStore.getState().patchBuffer(buffer.id, {
+            cursor: line.index,
+            folds: (folds ?? []).filter((key) => !key.startsWith("h:") || !hidden.has(line.index)),
+          });
+        }
+      }
       return;
     }
 
-    const keys = hintKeys(visible.length);
-    const badges: LinkHintBadge[] = visible.map(({ anchor, rect }, index) => {
-      const href = anchor.getAttribute("href") ?? "";
-      return {
-        key: keys[index],
-        top: Math.max(4, rect.top + 2),
-        left: Math.max(4, rect.left + 2),
-        href,
-        route: anchor.dataset.internalRoute,
-        asset: anchor.dataset.assetPath,
-        external: /^https?:/i.test(href),
-      };
-    });
-
-    hintsRef.current = badges;
-    setHints(badges);
-
-    const cancel = () => {
-      hintsRef.current = [];
-      setHints([]);
-      workspaceStore.getState().setLinkHintsActive(false);
-    };
-
-    const activate = (badge: LinkHintBadge) => {
-      if (badge.route) {
-        openRoutePath(badge.route);
-        const hashIndex = badge.href.indexOf("#");
-        if (hashIndex >= 0) window.location.hash = badge.href.slice(hashIndex);
+    const path = buffer.path ?? "";
+    const resolved = resolveVfsPath(path, raw);
+    const vfs = getVirtualFilesystem();
+    if (raw.startsWith("~") || raw.startsWith("/") || /\.(md|mdx|org|pdf|png|jpg|jpeg|svg|webp|gif|txt|ts|tsx|js|json)$/i.test(raw)) {
+      if (vfs.exists(resolved)) {
+        openPath(resolved);
         return;
       }
-      if (badge.asset) {
-        openPath(badge.asset);
-        return;
-      }
-      if (badge.external) {
-        window.open(badge.href, "_blank", "noopener,noreferrer");
-        return;
-      }
-      if (badge.href.startsWith("#")) {
-        const id = decodeURIComponent(badge.href.slice(1));
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-        window.history.replaceState(null, "", badge.href);
-      }
-    };
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.isComposing || event.keyCode === 229) return;
-      const key = event.key.toLowerCase();
-      if (event.key === "Escape" || (event.ctrlKey && key === "g")) {
-        event.preventDefault();
-        event.stopPropagation();
-        cancel();
-        return;
-      }
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const badge = hintsRef.current.find((entry) => entry.key === key);
-      if (!badge) {
-        if (/^[a-z]$/.test(key)) {
-          event.preventDefault();
-          event.stopPropagation();
-          workspaceStore.getState().pushMessage(`No link labelled ${key}`, "hint");
-        }
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      cancel();
-      activate(badge);
-    };
-
-    const onViewportChange = () => cancel();
-
-    window.addEventListener("keydown", onKey, true);
-    window.addEventListener("scroll", onViewportChange, true);
-    window.addEventListener("resize", onViewportChange);
-
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("scroll", onViewportChange, true);
-      window.removeEventListener("resize", onViewportChange);
-      setHints([]);
-    };
-  }, [linkHintsActive, focused, post, windowId]);
-
-  useEffect(() => {
-    return () => {
-      if (workspaceStore.getState().linkHintsActive) {
-        workspaceStore.getState().setLinkHintsActive(false);
-      }
-    };
-  }, []);
-
-  const outline = useMemo(() => post?.headings ?? [], [post?.headings]);
-  const scrollToHeading = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (vfs.exists(raw)) {
+      openPath(raw);
+      return;
+    }
+    const state = workspaceStore.getState();
+    const byRoute = state.posts.find((post) => post.route === raw || post.path === raw);
+    if (byRoute) {
+      openPath(byRoute.path);
+      return;
+    }
+    const byTitle = state.posts.find((post) => post.title === raw.trim());
+    if (byTitle) {
+      openPath(byTitle.path);
+      return;
+    }
+    if (vfs.exists(resolved)) {
+      openPath(resolved);
+      return;
+    }
+    workspaceStore.getState().pushMessage(`Cannot resolve link: ${raw}`, "error");
   };
 
-  const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    const anchor = target.closest("a");
-
-    if (isOrg) {
-      const heading = target.closest<HTMLElement>("h1, h2, h3, h4, h5, h6");
-      if (heading && target.closest(".todo-keyword")) {
-        event.preventDefault();
-        const todoId = heading.dataset.todoId;
-        const todo = post?.todos?.find((entry) => entry.id === todoId);
-        if (todo) {
-          const next = toggleTodoOverride(todo);
-          workspaceStore.getState().pushMessage(`${todo.title} → ${next} (local)`, "success");
+  const lines: EmacsBufferLine[] = useMemo(
+    () =>
+      visible.map((line) => {
+        let spans: EmacsTextSpan[];
+        if (line.kind === "heading") {
+          spans = headingSpans(line, format);
+        } else if (line.kind === "keyword") {
+          const colon = line.text.indexOf(":");
+          spans =
+            colon >= 0
+              ? [
+                  { text: line.text.slice(0, colon + 1), face: "keyword" },
+                  { text: line.text.slice(colon + 1), face: "default" },
+                ]
+              : [{ text: line.text, face: "keyword" }];
+        } else if (line.kind === "comment") {
+          spans = [{ text: line.text, face: "comment" }];
+        } else if (line.kind === "code") {
+          spans = [{ text: line.text, face: "string" }];
+        } else if (line.kind === "blank") {
+          spans = [];
+        } else {
+          spans = inlineSpans(line.text, format, follow);
         }
-        return;
-      }
-      if (heading && !anchor) {
-        event.preventDefault();
-        toggleOrgFold(heading);
-        return;
-      }
-    }
+        return {
+          lineNumber: line.index,
+          spans,
+          foldKey: line.foldKey,
+          echoHint: line.kind === "heading" ? line.headingText : undefined,
+          todoId: line.todoId,
+          kind: line.kind,
+        } as EmacsBufferLine;
+      }),
+    // `follow` closes over the current buffer only; it does not change identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visible, format],
+  );
 
-    if (!anchor) return;
-    const route = anchor.getAttribute("data-internal-route");
-    const asset = anchor.getAttribute("data-asset-path");
-    const href = anchor.getAttribute("href") ?? "";
-
-    if (route) {
-      event.preventDefault();
-      openRoutePath(route);
-      const hashIndex = href.indexOf("#");
-      if (hashIndex >= 0) window.location.hash = href.slice(hashIndex);
-      return;
-    }
-
-    if (asset) {
-      event.preventDefault();
-      openPath(asset);
-      return;
-    }
-
-    if (href.startsWith("#")) {
-      event.preventDefault();
-      const id = decodeURIComponent(href.slice(1));
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-      window.history.replaceState(null, "", href);
-    }
-  };
-
-  if (!post) {
-    if (buffer.loading) {
-      return (
-        <div className="view markdown-view is-loading">
-          <p className="emacs-hint">Loading {buffer.route}…</p>
-        </div>
-      );
-    }
+  if (!source) {
     return (
-      <div className="view markdown-view">
-        <p className="inline-error">{buffer.error ?? "This article could not be loaded."}</p>
-        <p className="emacs-hint">
-          M-x revert-buffer or{" "}
-          <button
-            type="button"
-            className="emacs-text-button"
-            onClick={() => {
-              workspaceStore.getState().patchBuffer(buffer.id, { error: undefined });
-              void ensurePostForBuffer(buffer.id).catch(() => undefined);
-            }}
-          >
-            retry
-          </button>
-        </p>
+      <div className="view source-buffer-view">
+        <div className="emacs-buffer-view">
+          <div className="emacs-line">
+            <span className="emacs-line-cursor" aria-hidden="true" />
+            <span className="emacs-buffer-text">
+              {buffer.error
+                ? `Cannot read ${buffer.path ?? buffer.name}: ${buffer.error}`
+                : `Loading ${buffer.path ?? buffer.name}…`}
+            </span>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="view markdown-view">
-      {post.draft && (
-        <div className="draft-banner">
-          # DRAFT · published: false · visible only in development builds
+    <div className="view source-buffer-view">
+      {buffer.draft && (
+        <div className="emacs-buffer-line emacs-draft-line">
+          <span className="emacs-line-cursor" aria-hidden="true" />
+          <span className="emacs-buffer-text emacs-face-todo">
+            # DRAFT · published: false
+          </span>
         </div>
       )}
-
-      <div className="markdown-toolbar" aria-label="Article commands">
-        <button type="button" className="emacs-text-button" onClick={() => runCommand("open-dashboard")}>
-          *GNU Emacs*
-        </button>
-        <span className="toolbar-sep">·</span>
-        <button type="button" className="emacs-text-button" onClick={() => runCommand("toggle-outline")}>
-          Outline
-        </button>
-        {isOrg && (
-          <>
-            <span className="toolbar-sep">·</span>
-            <button type="button" className="emacs-text-button" onClick={() => runCommand("org-toggle-fold")}>
-              Fold
-            </button>
-            <span className="toolbar-sep">·</span>
-            <button type="button" className="emacs-text-button" onClick={() => runCommand("org-toggle-todo")}>
-              TODO
-            </button>
-          </>
-        )}
-        <span className="toolbar-sep">·</span>
-        <button type="button" className="emacs-text-button" onClick={() => runCommand("backlinks")}>
-          Backlinks{post.backlinks.length > 0 ? ` (${post.backlinks.length})` : ""}
-        </button>
-        <span className="toolbar-sep">·</span>
-        <button type="button" className="emacs-text-button" onClick={() => runCommand("view-source")}>
-          Source
-        </button>
-        {isOrg && localTodoCount > 0 && (
-          <span className="toolbar-note">{localTodoCount} local TODO override(s)</span>
-        )}
-      </div>
-
-      <div className="markdown-article" ref={articleRef} onClick={onClick}>
-        <header className="article-header">
-          <div className="org-keywords">
-            <div className="org-kw">
-              <span className="org-kw-key">#+TITLE:</span>
-              <span className="org-kw-value org-title">{post.title}</span>
-            </div>
-            <div className="org-kw">
-              <span className="org-kw-key">#+DATE:</span>
-              <span className="org-kw-value">
-                {post.date}
-                {post.updated && post.updated !== post.date
-                  ? ` (updated ${post.updated})`
-                  : ""}
-              </span>
-            </div>
-            <div className="org-kw">
-              <span className="org-kw-key">#+CATEGORY:</span>
-              <span className="org-kw-value">{post.category}</span>
-            </div>
-            <div className="org-kw">
-              <span className="org-kw-key">#+FORMAT:</span>
-              <span className="org-kw-value">{isOrg ? "Org" : "Markdown"}</span>
-            </div>
-            {post.description && (
-              <div className="org-kw">
-                <span className="org-kw-key">#+DESCRIPTION:</span>
-                <span className="org-kw-value">{post.description}</span>
-              </div>
-            )}
-            <div className="org-kw">
-              <span className="org-kw-key">#+TAGS:</span>
-              <span className="org-kw-value">
-                {post.tags.map((tag) => (
-                  <button
-                    type="button"
-                    className="org-tag"
-                    key={tag}
-                    onClick={() => runCommand("search-tag", [tag])}
-                  >
-                    :{tag}:
-                  </button>
-                ))}
-                <span className="article-reading-time">
-                  {post.readingTime} min · {post.wordCount} words
-                  {isOrg && post.openTodoCount ? ` · ${post.openTodoCount} open task(s)` : ""}
-                </span>
-              </span>
-            </div>
-          </div>
-        </header>
-
-        <div
-          className={`markdown-body ${isOrg ? "org-body" : ""}`}
-          dangerouslySetInnerHTML={{ __html: post.html }}
-        />
-      </div>
-
-      <footer className="article-footer">
-        <div className="article-nav">
-          {post.prev ? (
-            <button type="button" className="emacs-text-button" onClick={() => openPath(post.prev!.path)}>
-              ← {post.prev.title}
-            </button>
-          ) : (
-            <span />
-          )}
-          {post.next ? (
-            <button type="button" className="emacs-text-button" onClick={() => openPath(post.next!.path)}>
-              {post.next.title} →
-            </button>
-          ) : (
-            <span />
-          )}
-        </div>
-
-        {post.backlinks.length > 0 && (
-          <section className="backlinks">
-            <p className="emacs-section-title">Linked from:</p>
-            <ul>
-              {post.backlinks.map((link) => (
-                <li key={link.path}>
-                  <button type="button" className="emacs-text-button" onClick={() => openPath(link.path)}>
-                    {link.title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <p className="article-colophon">
-          Source: <code>{post.path}</code> · rebuilds on push.
-        </p>
-      </footer>
-
-      {outlineOpen && focused && (
-        <aside className="outline-panel" aria-label="Article outline">
-          <header>
-            <span className="emacs-section-title">Outline</span>
-            <button type="button" className="emacs-text-button" onClick={() => runCommand("toggle-outline")}>
-              [q]
-            </button>
-          </header>
-          <nav>
-            {outline.length === 0 && <p className="emacs-hint">No headings.</p>}
-            {outline.map((heading) => (
-              <button
-                type="button"
-                key={heading.id}
-                className="outline-entry"
-                style={{ paddingLeft: `${(heading.depth - 1) * 2 + 1}ch` }}
-                onClick={() => scrollToHeading(heading.id)}
-              >
-                {heading.state && (
-                  <span className={`outline-state state-${heading.state.toLowerCase()}`}>
-                    {heading.state}
-                  </span>
-                )}
-                {heading.text}
-              </button>
-            ))}
-          </nav>
-        </aside>
-      )}
-
-      {hints.map((hint) => (
-        <span
-          className="link-hint"
-          key={`${hint.key}-${hint.top}-${hint.left}`}
-          style={{ top: hint.top, left: hint.left }}
-        >
-          {hint.key}
-        </span>
-      ))}
+      <EmacsBufferView
+        lines={lines}
+        point={pointIndex}
+        focused={focused}
+        ariaLabel={`${buffer.name} (${format === "org" ? "Org" : "Markdown"})`}
+        className="source-buffer"
+        onPointChange={(index) => {
+          const line = visible[index];
+          if (!line) return;
+          workspaceStore.getState().patchBuffer(buffer.id, { cursor: line.index });
+        }}
+      />
     </div>
   );
 }

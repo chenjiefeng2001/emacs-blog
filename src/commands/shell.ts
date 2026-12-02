@@ -129,7 +129,7 @@ export function registerShellCommands(registry: CommandRegistry): void {
     description: "Show or hide the menu bar (the only optional frame chrome)",
     run() {
       const prefs = preferenceStore.getState();
-      const show = !(prefs.menuBarVisible || prefs.tabLineVisible);
+      const show = !prefs.menuBarVisible;
       prefs.setChromeVisible("titleBar", false);
       prefs.setChromeVisible("menuBar", show);
       prefs.setChromeVisible("tabLine", false);

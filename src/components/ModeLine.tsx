@@ -29,6 +29,7 @@ export function ModeLine({
   const stateToken = `-UUU:${indicator}--F1`;
   const shell = buffer?.type === "eshell" ? buffer.shell : undefined;
   const cwdLabel = !shell || shell.cwd === "/" ? "~" : `~${shell.cwd}`;
+  const lineNumber = shell ? shell.transcript.length : (buffer?.cursor ?? 0) + 1;
   const [view, setView] = useState({ percent: 0, all: false });
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export function ModeLine({
       <span className="mode-line-state">{stateToken}</span>
       <span className="mode-line-name">{buffer?.name ?? "*empty*"}</span>
       <span className="mode-line-position">{position}</span>
-      {shell && <span className="mode-line-line">L{shell.transcript.length}</span>}
+      <span className="mode-line-line">L{lineNumber}</span>
       <span className="mode-line-cwd">{shell ? `[${cwdLabel}]` : ""}</span>
       <span className="mode-line-mode">
         ({mode.label}

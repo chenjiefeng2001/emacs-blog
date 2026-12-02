@@ -5,7 +5,7 @@ import {
   formatModified,
   visibleDirectoryEntries,
 } from "@/features/directory";
-import { openPath, patchDirectory } from "@/runtime/buffer/bufferManager";
+import { openPath } from "@/runtime/buffer/bufferManager";
 import {
   EmacsInteractiveList,
   type EmacsListRow,
@@ -39,13 +39,6 @@ export function DirectoryView({
     return <div className="view directory-view">Directory buffer has no data.</div>;
   }
 
-  const toggleMark = (path: string, index: number) => {
-    const marks = data.marks.includes(path)
-      ? data.marks.filter((mark) => mark !== path)
-      : [...data.marks, path];
-    patchDirectory(buffer.id, { marks, cursor: index });
-  };
-
   const rows: EmacsListRow[] = entries.map((entry, index) => {
     const marked = data.marks.includes(entry.path);
     return {
@@ -58,17 +51,12 @@ export function DirectoryView({
         entry.modified,
       )} ${diredName(entry)}`,
       prefix: (
-        <button
-          type="button"
+        <span
           className={`directory-mark ${marked ? "is-marked" : ""}`}
-          aria-label={`${marked ? "Unmark" : "Mark"} ${entry.name}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            toggleMark(entry.path, index);
-          }}
+          aria-hidden="true"
         >
           {marked ? "*" : " "}
-        </button>
+        </span>
       ),
       onActivate: () => openPath(entry.path),
       columns: [

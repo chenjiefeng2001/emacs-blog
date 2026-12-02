@@ -12,7 +12,7 @@ import type {
 } from "@/shared/types";
 
 let messageCounter = 0;
-let hint = "Welcome to My Digital Garden.";
+let hint = "For information about GNU Emacs and the GNU system, type C-h C-a.";
 
 const initialMinibuffer: MinibufferState = {
   active: false,
@@ -48,7 +48,6 @@ export interface WorkspaceState {
   messages: MessageEntry[];
   prefixKeys: string[];
   linkHintsActive: boolean;
-  outlineOpen: boolean;
   booted: boolean;
 
   setStatus(status: WorkspaceState["status"], error?: string | null): void;
@@ -73,7 +72,6 @@ export interface WorkspaceState {
   clearMessages(): void;
   setPrefixKeys(keys: string[]): void;
   setLinkHintsActive(active: boolean): void;
-  setOutlineOpen(open: boolean): void;
   setBooted(booted: boolean): void;
   resetRuntime(): void;
 }
@@ -93,7 +91,6 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
   messages: [],
   prefixKeys: [],
   linkHintsActive: false,
-  outlineOpen: false,
   booted: false,
 
   setStatus(status, error = null) {
@@ -185,10 +182,6 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
     set({ linkHintsActive: active });
   },
 
-  setOutlineOpen(open) {
-    set({ outlineOpen: open });
-  },
-
   setBooted(booted) {
     set({ booted });
   },
@@ -201,7 +194,6 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
       messages: [],
       prefixKeys: [],
       linkHintsActive: false,
-      outlineOpen: false,
       minibuffer: { ...initialMinibuffer, hint: "Workspace reset.", hintKind: "success" },
     });
   },

@@ -6,6 +6,7 @@ import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 const QUICK_QUERIES = [
   { label: "Org notes", query: "type:org" },
@@ -118,18 +119,20 @@ export function SearchView({
             if (event.key === "Escape") event.currentTarget.blur();
           }}
         />
-        <button type="submit" className="search-submit">
+        <EmacsTextAction
+          className="search-submit"
+          onClick={() => void rerunSearch(buffer.id, query)}
+        >
           [Search]
-        </button>
+        </EmacsTextAction>
         {QUICK_QUERIES.map((entry) => (
-          <button
-            type="button"
+          <EmacsTextAction
             key={entry.query}
             className="search-quick-link"
             onClick={() => runQuick(entry.query)}
           >
             [{entry.label}]
-          </button>
+          </EmacsTextAction>
         ))}
       </form>
 

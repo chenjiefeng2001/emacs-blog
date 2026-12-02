@@ -6,7 +6,6 @@ import "@fontsource/jetbrains-mono/latin-400-italic.css";
 import "katex/dist/katex.min.css";
 import "./styles/themes.css";
 import "./styles/global.css";
-import "./styles/emacs.css";
 import "./styles/emacs-native.css";
 import "./styles/tty.css";
 import { App } from "./app/App";

@@ -1,6 +1,7 @@
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
 import { publicAssetUrl } from "@/content/base";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 export function PdfView({ buffer }: { buffer: AppBuffer }) {
   if (!buffer.path) return <div className="view pdf-view">PDF buffer has no path.</div>;
@@ -18,13 +19,12 @@ export function PdfView({ buffer }: { buffer: AppBuffer }) {
           <a className="emacs-text-button" href={url} download>
             [download]
           </a>
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("kill-this-buffer")}
           >
             [close]
-          </button>
+          </EmacsTextAction>
         </span>
       </div>
 

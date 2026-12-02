@@ -1,18 +1,17 @@
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
 import { usePreferences, useWorkspace } from "@/stores/hooks";
-import { workspaceStore } from "@/stores/workspaceStore";
 import {
   filteredTodos,
   openTodo,
   todoCounts,
-  toggleTodoOverride,
   TODO_FILTERS,
 } from "@/features/todos";
 import {
   EmacsInteractiveList,
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 export function TodoView({
   buffer,
@@ -39,18 +38,12 @@ export function TodoView({
       todo.deadline ? ` · deadline ${todo.deadline}` : ""
     }${todo.scheduled ? ` · scheduled ${todo.scheduled}` : ""}`,
     prefix: (
-      <button
-        type="button"
+      <span
         className={`todo-state state-${todo.state.toLowerCase()}`}
         aria-label={`${todo.state}: toggle ${todo.title}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          const next = toggleTodoOverride(todo);
-          workspaceStore.getState().pushMessage(`${todo.title} → ${next}`, "success");
-        }}
       >
         {todo.state}
-      </button>
+      </span>
     ),
     onActivate: () => openTodo(todo),
     columns: [
@@ -81,40 +74,36 @@ export function TodoView({
           {todos.length} task(s) across Org notes · {openCount} open · {localCount} local override(s)
         </span>
         <span className="view-actions">
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("toggle-todo")}
           >
             [toggle]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("clear-todo-overrides")}
           >
             [clear overrides]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("kill-this-buffer")}
           >
             [close]
-          </button>
+          </EmacsTextAction>
         </span>
       </div>
 
       <div className="todo-filters" aria-label="TODO filters">
         {TODO_FILTERS.map((state) => (
-          <button
-            type="button"
+          <EmacsTextAction
             key={state}
             className={`todo-filter ${filter === state ? "is-active" : ""}`}
             onClick={() => runCommand("set-todo-filter", [state])}
           >
             [{state === "all" ? "ALL" : state} {state === "all" ? todos.length : counts[state] ?? 0}]
-          </button>
+          </EmacsTextAction>
         ))}
       </div>
 

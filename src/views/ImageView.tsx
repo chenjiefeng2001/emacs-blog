@@ -5,6 +5,7 @@ import { publicAssetUrl } from "@/content/base";
 import type { ImageZoomAction } from "@/commands/media";
 import { formatBytes, formatModified } from "@/features/directory";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 5;
@@ -48,40 +49,36 @@ export function ImageView({ buffer, focused }: { buffer: AppBuffer; focused: boo
           {formatBytes(node?.size)} · modified {formatModified(node?.modified)} · {buffer.path}
         </span>
         <span className="view-actions">
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
-            aria-label="Zoom out"
+            ariaLabel="Zoom out"
             onClick={() => runCommand("image-zoom-out")}
           >
             [-]
-          </button>
+          </EmacsTextAction>
           <span className="zoom-label">{Math.round(zoom * 100)}%</span>
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
-            aria-label="Zoom in"
+            ariaLabel="Zoom in"
             onClick={() => runCommand("image-zoom-in")}
           >
             [+]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("image-zoom-reset")}
           >
             [reset]
-          </button>
+          </EmacsTextAction>
           <a className="emacs-text-button" href={url} target="_blank" rel="noopener noreferrer">
             [original]
           </a>
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("kill-this-buffer")}
           >
             [close]
-          </button>
+          </EmacsTextAction>
         </span>
       </div>
 

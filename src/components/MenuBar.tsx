@@ -66,7 +66,6 @@ const MENUS: MenuDefinition[] = [
         command: "markdown-copy-link",
         enabled: ({ buffer }) => isArticle(buffer),
       },
-      { label: "View source", command: "view-source", enabled: ({ buffer }) => isArticle(buffer) },
     ],
   },
   {
@@ -78,13 +77,11 @@ const MENUS: MenuDefinition[] = [
       { label: "Reset font size", command: "reset-font-size" },
       { separator: true },
       { label: "Toggle menu bar", command: "toggle-menu-bar" },
-      { label: "Tab bar mode", command: "toggle-tab-bar" },
       { label: "Startup buffer…", command: "set-startup-style" },
-      { label: "Toggle frame mode", command: "toggle-frame-mode" },
       { separator: true },
       {
-        label: "Toggle outline",
-        command: "toggle-outline",
+        label: "Fold section at point",
+        command: "org-toggle-fold",
         enabled: ({ buffer }) => isArticle(buffer),
       },
       { label: "Describe mode", command: "describe-mode" },
@@ -166,7 +163,7 @@ const MENUS: MenuDefinition[] = [
 export function MenuBar() {
   const [open, setOpen] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const menuButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const menuButtonRefs = useRef(new Map<string, HTMLElement>());
   const pendingFocus = useRef<"first" | "last" | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const openRef = useRef<string | null>(null);
@@ -186,8 +183,8 @@ export function MenuBar() {
 
   const dropdownItems = () =>
     Array.from(
-      containerRef.current?.querySelectorAll<HTMLButtonElement>(
-        ".menu-dropdown .menu-item:not(:disabled)",
+      containerRef.current?.querySelectorAll<HTMLElement>(
+        ".menu-dropdown .menu-item:not(.is-disabled)",
       ) ?? [],
     );
 
@@ -304,8 +301,8 @@ export function MenuBar() {
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement;
     const label = openRef.current;
-    const button = target.closest<HTMLButtonElement>(".menu-button");
-    const item = target.closest<HTMLButtonElement>(".menu-item");
+    const button = target.closest<HTMLElement>(".menu-button");
+    const item = target.closest<HTMLElement>(".menu-item");
 
     if (event.key === "Escape" || event.key === "F10") {
       if (!label) return;
@@ -313,6 +310,21 @@ export function MenuBar() {
       event.stopPropagation();
       closeAndReturnFocus();
       return;
+    }
+
+    if (event.key === "Enter" || event.key === " ") {
+      if (item && !item.classList.contains("is-disabled")) {
+        event.preventDefault();
+        event.stopPropagation();
+        item.click();
+        return;
+      }
+      if (!item && button) {
+        event.preventDefault();
+        event.stopPropagation();
+        button.click();
+        return;
+      }
     }
 
     const items = dropdownItems();
@@ -367,8 +379,9 @@ export function MenuBar() {
       <div className="menu-list">
         {MENUS.map((menu) => (
           <div className="menu" key={menu.label}>
-            <button
-              type="button"
+            <span
+              role="button"
+              tabIndex={0}
               data-menu={menu.label}
               ref={(node) => {
                 if (node) menuButtonRefs.current.set(menu.label, node);
@@ -390,7 +403,7 @@ export function MenuBar() {
               aria-expanded={open === menu.label}
             >
               {menu.label}
-            </button>
+            </span>
             {open === menu.label && (
               <div className="menu-dropdown" role="menu" aria-label={menu.label}>
                 {menu.entries.map((entry, index) => {
@@ -402,17 +415,19 @@ export function MenuBar() {
                   const key = entry.command ? bindingForCommand(entry.command, mode) : "";
                   const disabled = entry.enabled ? !entry.enabled(menuContext) : false;
                   return (
-                    <button
-                      type="button"
+                    <span
                       role="menuitem"
+                      tabIndex={disabled ? -1 : 0}
+                      aria-disabled={disabled || undefined}
                       className={`menu-item ${disabled ? "is-disabled" : ""}`}
                       key={`${entry.label}-${index}`}
-                      disabled={disabled}
-                      onClick={() => activate(entry)}
+                      onClick={() => {
+                        if (!disabled) activate(entry);
+                      }}
                     >
                       <span className="menu-item-label">{entry.label}</span>
                       {key ? <span className="menu-item-key">{key}</span> : null}
-                    </button>
+                    </span>
                   );
                 })}
               </div>

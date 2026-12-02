@@ -52,6 +52,8 @@ export interface CreateBufferInput {
   todo?: TodoBufferData;
   shell?: ShellBufferData;
   scratchText?: string;
+  source?: string;
+  folds?: string[];
   cursor?: number;
   draft?: boolean;
 }
@@ -94,6 +96,8 @@ export function ensureBuffer(input: CreateBufferInput): string {
     todo: input.todo,
     shell: input.shell,
     scratchText: input.scratchText,
+    source: input.source,
+    folds: input.folds,
     cursor: input.cursor,
     draft: input.draft,
   };

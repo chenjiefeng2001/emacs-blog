@@ -5,6 +5,7 @@ import { loadCode, type CodeFileData } from "@/content/contentLoader";
 import { publicAssetUrl } from "@/content/base";
 import { formatBytes, formatModified } from "@/features/directory";
 import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 export function CodeView({ buffer, focused }: { buffer: AppBuffer; focused: boolean }) {
   const [code, setCode] = useState<CodeFileData | null>(null);
@@ -49,26 +50,24 @@ export function CodeView({ buffer, focused }: { buffer: AppBuffer; focused: bool
           {formatModified(node?.modified)} · {buffer.path}
         </span>
         <span className="view-actions">
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("toggle-code-wrap")}
           >
             [{wrap ? "no wrap" : "wrap"}]
-          </button>
-          <button type="button" className="emacs-text-button" onClick={() => runCommand("copy-code")}>
+          </EmacsTextAction>
+          <EmacsTextAction className="emacs-text-button" onClick={() => runCommand("copy-code")}>
             [copy]
-          </button>
+          </EmacsTextAction>
           <a className="emacs-text-button" href={url} target="_blank" rel="noopener noreferrer">
             [raw]
           </a>
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("kill-this-buffer")}
           >
             [close]
-          </button>
+          </EmacsTextAction>
         </span>
       </div>
 

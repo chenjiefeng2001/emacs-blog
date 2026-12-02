@@ -161,6 +161,13 @@ function announceStartup() {
   if (state.build?.draftsIncluded) {
     state.pushMessage("Development build: unpublished drafts are visible.", "hint");
   }
+
+  // GNU Emacs leaves the echo area with the standard C-h C-a hint; the
+  // startup banner itself belongs in *Messages*.
+  state.setHint(
+    "For information about GNU Emacs and the GNU system, type C-h C-a.",
+    "info",
+  );
 }
 
 async function doBootstrap(): Promise<void> {

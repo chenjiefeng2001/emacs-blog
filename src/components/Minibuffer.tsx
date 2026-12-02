@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { runCommand } from "@/app/runCommand";
 import { useWorkspace } from "@/stores/hooks";
 import {
   acceptMinibuffer,
@@ -11,7 +10,6 @@ import {
   updateMinibufferInput,
 } from "@/runtime/minibuffer/minibufferManager";
 import { BlockCursorInput, type BlockCursorHandle } from "./BlockCursorInput";
-import { WhichKey } from "./WhichKey";
 
 export function Minibuffer() {
   const minibuffer = useWorkspace((state) => state.minibuffer);
@@ -80,14 +78,12 @@ export function Minibuffer() {
 
   return (
     <div className={`minibuffer-area ${minibuffer.active ? "is-active" : ""}`}>
-      <WhichKey />
-
       {minibuffer.active && minibuffer.filtered.length > 0 && (
         <div className="minibuffer-candidates" role="listbox" aria-label="Completion candidates">
           {minibuffer.filtered.slice(0, 12).map((candidate, index) => (
-            <button
-              type="button"
+            <span
               role="option"
+              tabIndex={-1}
               aria-selected={index === minibuffer.selectedIndex}
               key={`${candidate.value}-${index}`}
               className={`candidate ${index === minibuffer.selectedIndex ? "is-selected" : ""}`}
@@ -103,7 +99,7 @@ export function Minibuffer() {
               {candidate.description && (
                 <span className="candidate-description">{candidate.description}</span>
               )}
-            </button>
+            </span>
           ))}
           {minibuffer.filtered.length > 12 && (
             <div className="candidate-more">
@@ -128,17 +124,15 @@ export function Minibuffer() {
             />
           </>
         ) : (
-          <button
-            type="button"
+          <span
+            role="status"
+            aria-live="polite"
             className={`minibuffer-echo-button is-${minibuffer.hintKind}`}
-            onClick={() => runCommand("open-messages")}
-            title="Open *Messages*"
-            aria-label={`Echo area. ${minibuffer.hint || "Ready"}. Open *Messages*`}
           >
-            <span role="status" aria-live="polite" className="minibuffer-echo">
-              {minibuffer.hint || "Ready."}
+            <span className="minibuffer-echo">
+              {minibuffer.hint || "For information about GNU Emacs and the GNU system, type C-h C-a."}
             </span>
-          </button>
+          </span>
         )}
       </div>
     </div>

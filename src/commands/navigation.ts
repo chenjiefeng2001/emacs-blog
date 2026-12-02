@@ -24,12 +24,13 @@ import { keymapRows } from "@/features/keymapEditor";
 import { preferenceStore } from "@/stores/preferenceStore";
 import { recentPosts } from "@/content/selectors";
 import { openRoutePath } from "@/runtime/buffer/bufferManager";
+import { scrollEdge, scrollLines, scrollPage } from "@/runtime/window/scrolling";
 import {
-  scrollEdge,
-  scrollLines,
-  scrollPage,
-  scrollToHeading,
-} from "@/runtime/window/scrolling";
+  firstVisibleLine,
+  foldedRanges,
+  nextVisibleLine,
+  parseArticleSource,
+} from "@/features/articleBuffer";
 
 function moveCursor(
   bufferId: string,
@@ -44,6 +45,63 @@ function moveCursor(
   void bufferId;
 }
 
+function isArticleBuffer(buffer: ReturnType<typeof getCurrentBuffer>): boolean {
+  return Boolean(buffer && (buffer.type === "markdown" || buffer.type === "org") && buffer.source);
+}
+
+function articleModel(buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>) {
+  const lines = parseArticleSource(buffer.source ?? "", {
+    format: buffer.type === "org" ? "org" : "markdown",
+    todos: buffer.post?.todos,
+  });
+  return { lines, hidden: foldedRanges(lines, buffer.folds) };
+}
+
+function moveArticlePoint(
+  buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>,
+  direction: 1 | -1,
+) {
+  const { lines, hidden } = articleModel(buffer);
+  const next = nextVisibleLine(lines, hidden, buffer.cursor ?? 0, direction);
+  workspaceStore.getState().patchBuffer(buffer.id, { cursor: next });
+}
+
+function articleEdge(buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>, end: boolean) {
+  const { lines, hidden } = articleModel(buffer);
+  workspaceStore.getState().patchBuffer(buffer.id, {
+    cursor: firstVisibleLine(lines, hidden, end),
+  });
+}
+
+function articleHeading(
+  buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>,
+  direction: 1 | -1,
+): boolean {
+  const { lines, hidden } = articleModel(buffer);
+  const from = buffer.cursor ?? 0;
+  if (direction > 0) {
+    const next = lines.find((line) => line.kind === "heading" && line.index > from);
+    if (!next) return false;
+    workspaceStore.getState().patchBuffer(buffer.id, { cursor: next.index });
+    return true;
+  }
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const line = lines[index];
+    if (line.kind === "heading" && line.index < from && !hidden.has(line.index)) {
+      workspaceStore.getState().patchBuffer(buffer.id, { cursor: line.index });
+      return true;
+    }
+  }
+  workspaceStore.getState().patchBuffer(buffer.id, { cursor: 0 });
+  return true;
+}
+
+function selectedArticleLine(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(
+    ".window-pane.is-focused .emacs-buffer-line.is-selected",
+  );
+}
+
 export function registerNavigationCommands(registry: CommandRegistry): void {
   registry.register({
     name: "forward-item",
@@ -51,6 +109,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     run() {
       const buffer = getCurrentBuffer();
       if (!buffer) return;
+      if (isArticleBuffer(buffer)) {
+        moveArticlePoint(buffer, 1);
+        return;
+      }
       if (buffer.directory) {
         const entries = filteredEntries(buffer.directory);
         moveCursor(buffer.id, 1, entries.length, buffer.directory.cursor, (cursor) =>
@@ -110,6 +172,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     run() {
       const buffer = getCurrentBuffer();
       if (!buffer) return;
+      if (isArticleBuffer(buffer)) {
+        moveArticlePoint(buffer, -1);
+        return;
+      }
       if (buffer.directory) {
         const entries = filteredEntries(buffer.directory);
         moveCursor(buffer.id, -1, entries.length, buffer.directory.cursor, (cursor) =>
@@ -167,6 +233,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     run() {
       const buffer = getCurrentBuffer();
       if (!buffer) return;
+      if (isArticleBuffer(buffer)) {
+        articleEdge(buffer, false);
+        return;
+      }
       if (buffer.directory) {
         patchDirectory(buffer.id, { cursor: 0 });
         return;
@@ -199,6 +269,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     run() {
       const buffer = getCurrentBuffer();
       if (!buffer) return;
+      if (isArticleBuffer(buffer)) {
+        articleEdge(buffer, true);
+        return;
+      }
       if (buffer.directory) {
         const entries = filteredEntries(buffer.directory);
         patchDirectory(buffer.id, { cursor: Math.max(0, entries.length - 1) });
@@ -247,6 +321,17 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       const buffer = getCurrentBuffer();
       if (!buffer) return;
       const listing = buffer.listing;
+
+      if (isArticleBuffer(buffer)) {
+        const line = selectedArticleLine();
+        const action = line?.querySelector<HTMLElement>("[data-emacs-action]");
+        if (action) {
+          action.click();
+          return;
+        }
+        workspaceStore.getState().pushMessage("No link at point", "hint");
+        return;
+      }
 
       if (buffer.directory) {
         const entry = selectedDirectoryEntry(buffer.directory);
@@ -441,9 +526,14 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "markdown-next-heading",
-    description: "Scroll to the next heading",
+    description: "Move point to the next heading",
     run() {
-      if (!scrollToHeading(1)) {
+      const buffer = getCurrentBuffer();
+      if (!buffer || !isArticleBuffer(buffer)) {
+        workspaceStore.getState().pushMessage("This command needs a Markdown or Org buffer", "hint");
+        return;
+      }
+      if (!articleHeading(buffer, 1)) {
         workspaceStore.getState().pushMessage("No next heading", "hint");
       }
     },
@@ -451,11 +541,14 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
 
   registry.register({
     name: "markdown-previous-heading",
-    description: "Scroll to the previous heading",
+    description: "Move point to the previous heading",
     run() {
-      if (!scrollToHeading(-1)) {
-        workspaceStore.getState().pushMessage("No previous heading", "hint");
+      const buffer = getCurrentBuffer();
+      if (!buffer || !isArticleBuffer(buffer)) {
+        workspaceStore.getState().pushMessage("This command needs a Markdown or Org buffer", "hint");
+        return;
       }
+      articleHeading(buffer, -1);
     },
   });
 }

@@ -1,5 +1,6 @@
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 export function HelpView({ buffer }: { buffer: AppBuffer }) {
   const data = buffer.help;
@@ -9,13 +10,12 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
         <div className="view-header">
           <span className="view-title">Help</span>
           <span className="view-actions">
-            <button
-              type="button"
+            <EmacsTextAction
               className="emacs-text-button"
               onClick={() => runCommand("open-help")}
             >
               [overview]
-            </button>
+            </EmacsTextAction>
           </span>
         </div>
         <div className="empty-state">No help topic loaded.</div>
@@ -29,27 +29,24 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
         <span className="view-title">{data.title}</span>
         {data.intro && <span className="view-subtitle">{data.intro}</span>}
         <span className="view-actions">
-          <button
-            type="button"
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("help-command")}
           >
             [overview]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("describe-key")}
           >
             [describe key]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("kill-this-buffer")}
           >
             [close]
-          </button>
+          </EmacsTextAction>
         </span>
       </div>
 
@@ -72,14 +69,13 @@ export function HelpView({ buffer }: { buffer: AppBuffer }) {
                     <tr key={`${section.title}-${row.keys}-${row.command}`}>
                       <td>{row.keys}</td>
                       <td>
-                        <button
-                          type="button"
+                        <EmacsTextAction
                           className="emacs-text-button"
                           onClick={() => runCommand(row.command)}
                           title={`Run ${row.command}`}
                         >
                           {row.command}
-                        </button>
+                        </EmacsTextAction>
                       </td>
                       <td>{row.description}</td>
                     </tr>

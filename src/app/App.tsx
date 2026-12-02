@@ -3,9 +3,9 @@ import { bootstrap } from "./bootstrap";
 import { useGlobalKeymap } from "./useGlobalKeymap";
 import { useWorkspace, usePreferences } from "@/stores/hooks";
 import { MenuBar } from "@/components/MenuBar";
-import { BufferLine } from "@/components/BufferLine";
 import { WindowContainer } from "@/components/WindowContainer";
 import { Minibuffer } from "@/components/Minibuffer";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 function LoadingBuffer({ message }: { message: string }) {
   return (
@@ -25,13 +25,12 @@ function ErrorScreen({ message }: { message: string | null }) {
         The generated content may be missing. Run <code>npm run build:content</code> locally, or
         check the GitHub Actions deployment log.
       </p>
-      <button
-        type="button"
+      <EmacsTextAction
         className="minibuffer-echo-button"
         onClick={() => window.location.reload()}
       >
         [Reload]
-      </button>
+      </EmacsTextAction>
     </div>
   );
 }
@@ -40,7 +39,6 @@ export function App() {
   const status = useWorkspace((state) => state.status);
   const error = useWorkspace((state) => state.error);
   const menuBarVisible = usePreferences((state) => state.menuBarVisible);
-  const tabLineVisible = usePreferences((state) => state.tabLineVisible);
   const frameMode = usePreferences((state) => state.frameMode);
 
   useEffect(() => {
@@ -52,7 +50,6 @@ export function App() {
   return (
     <div className="app-frame" data-frame-mode={frameMode}>
       {menuBarVisible && <MenuBar />}
-      {tabLineVisible && <BufferLine />}
 
       <main className="window-area">
         {status === "ready" ? (

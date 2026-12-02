@@ -1,6 +1,7 @@
 import type { AppBuffer } from "@/shared/types";
 import { runCommand } from "@/app/runCommand";
 import { workspaceStore } from "@/stores/workspaceStore";
+import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 export function ScratchView({ buffer }: { buffer: AppBuffer }) {
   const text = buffer.scratchText ?? "";
@@ -19,16 +20,15 @@ export function ScratchView({ buffer }: { buffer: AppBuffer }) {
           Read-only scratch content · {text.split("\n").length} lines
         </span>
         <span className="view-actions">
-          <button type="button" className="emacs-text-button" onClick={copy}>
+          <EmacsTextAction className="emacs-text-button" onClick={copy}>
             [copy]
-          </button>
-          <button
-            type="button"
+          </EmacsTextAction>
+          <EmacsTextAction
             className="emacs-text-button"
             onClick={() => runCommand("kill-this-buffer")}
           >
             [close]
-          </button>
+          </EmacsTextAction>
         </span>
       </div>
       <pre className="scratch-text">{text}</pre>

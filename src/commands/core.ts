@@ -178,28 +178,18 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   });
 
   registry.register({
-    name: "toggle-tab-bar",
-    description: "Show or hide the plain-text buffer tab line (tab-bar-mode)",
-    run() {
-      const prefs = preferenceStore.getState();
-      const next = !prefs.tabLineVisible;
-      prefs.setChromeVisible("tabLine", next);
-      workspaceStore.getState().pushMessage(`Buffer tabs ${next ? "shown" : "hidden"}`, "info");
-    },
-  });
-
-  registry.register({
     name: "toggle-frame-chrome",
     description: "Toggle the menu bar (the only optional frame chrome)",
     run() {
       const prefs = preferenceStore.getState();
-      const minimal = !prefs.titleBarVisible && !prefs.menuBarVisible;
+      const show = !prefs.menuBarVisible;
       prefs.setChromeVisible("titleBar", false);
-      prefs.setChromeVisible("menuBar", minimal);
+      prefs.setChromeVisible("tabLine", false);
+      prefs.setChromeVisible("menuBar", show);
       workspaceStore
         .getState()
         .pushMessage(
-          minimal ? "Menu bar restored" : "Menu bar hidden (F10 opens it again)",
+          show ? "Menu bar restored" : "Menu bar hidden (F10 opens it again)",
           "success",
         );
     },
@@ -245,7 +235,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     description: "Open a read-only scratch buffer",
     run() {
       const id = ensureScratch(
-        "A read-only scratch buffer.\n\nUse M-x view-source (or C-c C-s in an article) to inspect raw Markdown.",
+        "A read-only scratch buffer.\n\nArticles are ordinary text buffers: the current buffer already shows the raw Markdown or Org source, so there is nothing separate to inspect.",
         "*Scratch*",
       );
       showBuffer(id);

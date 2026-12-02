@@ -276,7 +276,11 @@ export interface AppBuffer {
   todo?: TodoBufferData;
   shell?: ShellBufferData;
   scratchText?: string;
-  /** Selection index for dashboard / generic views. */
+  /** Raw Markdown/Org source, rendered as a real text-editor buffer. */
+  source?: string;
+  /** Folded heading keys (`markdown-mode` / `org-mode` section folding). */
+  folds?: string[];
+  /** Absolute point (0-based source line) for text buffers. */
   cursor?: number;
   /** Transient read-only flag for drafts in dev. */
   draft?: boolean;
