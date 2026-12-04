@@ -16,17 +16,24 @@ import {
   showBuffer,
 } from "@/runtime/buffer/bufferManager";
 import { openHelpOverview } from "@/features/help";
+import { bindingForCommand, currentModeName } from "@/runtime/keymap/keymapManager";
 
 export function registerCoreCommands(registry: CommandRegistry): void {
   registry.register({
     name: "execute-extended-command",
     description: "Read a command name and execute it",
     async run() {
-      const candidates = registry.list().map((command) => ({
-        value: command.name,
-        label: command.name,
-        description: command.description,
-      }));
+      const mode = currentModeName();
+      const candidates = registry.list().map((command) => {
+        const binding = bindingForCommand(command.name, mode);
+        return {
+          value: command.name,
+          label: command.name,
+          description: binding
+            ? `${command.description} · ${binding}`
+            : command.description,
+        };
+      });
       const name = await completingRead({
         prompt: "M-x ",
         candidates,

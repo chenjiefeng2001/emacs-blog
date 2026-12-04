@@ -172,12 +172,33 @@ so refresh and direct links work on GitHub Pages.
 | `C` / `O` (Dired) | Copy marked paths / open marked as buffers |
 | `r` / `d` (Keymap) | Rebind / unbind selected binding |
 | `R` (Keymap) | Reset all key bindings |
-| `j` / `k`, `SPC` / `DEL` | Scroll line / page |
+| `j` / `k` | Scroll line |
+| `C-v` / `M-v` | Scroll page down / up |
+| `h` `l` `w` `e` `b` | Vim-style char/word motion in source buffers |
+| `0` / `$` | Beginning / end of line (source buffers) |
 | `n` / `p` | Move in listings, results, directories, graph, TODO |
 
 `Esc` is a Meta prefix, so `Esc x` always works even where the OS swallows
 `Option`/`Alt`. The keymap reads `event.code` for Meta combinations, which fixes
 macOS Option+letter dead keys. IME composition is ignored.
+
+### Spacemacs leader
+
+`SPC` is the leader, exactly as in Spacemacs. While a prefix is pending, a
+which-key panel at the bottom lists every continuation (groups are marked `+`);
+click an entry or type the key. `SPC m` exposes buffer-local commands.
+
+| Key | Command |
+| --- | --- |
+| `SPC SPC` | Execute command (`M-x`) |
+| `SPC f f` / `SPC f d` | Find file / Dired |
+| `SPC b b` / `SPC b l` | Switch / list buffers |
+| `SPC s s` / `SPC s g` | Search garden / by tag |
+| `SPC w s` / `SPC w v` | Split below / right |
+| `SPC t t` / `SPC t m` | Toggle theme / menu bar |
+| `SPC h h` / `SPC h k` | Help / describe key |
+| `SPC g g` / `SPC g t` | Graph / TODO list |
+| `SPC q s` / `SPC q q` | Save session / save and exit |
 
 ## Architecture
 

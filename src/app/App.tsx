@@ -5,6 +5,7 @@ import { useWorkspace, usePreferences } from "@/stores/hooks";
 import { MenuBar } from "@/components/MenuBar";
 import { WindowContainer } from "@/components/WindowContainer";
 import { Minibuffer } from "@/components/Minibuffer";
+import { WhichKey } from "@/components/WhichKey";
 import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 function LoadingBuffer({ message }: { message: string }) {
@@ -61,6 +62,7 @@ export function App() {
         )}
       </main>
 
+      <WhichKey />
       <Minibuffer />
     </div>
   );

@@ -718,6 +718,37 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
   });
 
   registry.register({
+    name: "forward-word-start",
+    description: "Move point to the start of the next word (evil w)",
+    run() {
+      const state = currentArticleState();
+      if (!state) return;
+      const { buffer, lines, hidden } = state;
+      let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+      let column = Math.min(Math.max(0, buffer.column ?? 0), articleLineText(lines, index).length);
+      for (;;) {
+        const text = articleLineText(lines, index);
+        let position = column;
+        // Leave the word under point, then skip the gap to the next word.
+        while (position < text.length && isWordChar(text[position])) position += 1;
+        while (position < text.length && !isWordChar(text[position])) position += 1;
+        if (position < text.length) {
+          patchArticlePoint(buffer, index, position);
+          return;
+        }
+        const next = adjacentVisibleLine(lines, hidden, index, 1);
+        if (next === index) {
+          patchArticlePoint(buffer, index, text.length);
+          workspaceStore.getState().pushMessage("End of buffer", "hint");
+          return;
+        }
+        index = next;
+        column = 0;
+      }
+    },
+  });
+
+  registry.register({
     name: "backward-word",
     description: "Move point backward one word",
     run() {

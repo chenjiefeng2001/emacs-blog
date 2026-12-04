@@ -41,6 +41,16 @@ const SOURCE_NAV: KeyBinding[] = [
   { sequence: "M-b", command: "backward-word", description: "Backward word" },
   { sequence: "M-<", command: "beginning-of-buffer", description: "Beginning of buffer" },
   { sequence: "M->", command: "end-of-buffer", description: "End of buffer" },
+
+  // Evil-style motions, as in Spacemacs. The buffer is read-only, so Vim's
+  // normal-state letters are free to act as movement keys.
+  { sequence: "h", command: "backward-char", description: "Backward char (evil)" },
+  { sequence: "l", command: "forward-char", description: "Forward char (evil)" },
+  { sequence: "w", command: "forward-word-start", description: "Forward to next word (evil)" },
+  { sequence: "e", command: "forward-word", description: "End of word (evil)" },
+  { sequence: "b", command: "backward-word", description: "Backward word (evil)" },
+  { sequence: "0", command: "move-beginning-of-line", description: "Beginning of line (evil)" },
+  { sequence: "$", command: "move-end-of-line", description: "End of line (evil)" },
 ];
 
 export const MODES: Record<string, ModeDefinition> = {
@@ -71,7 +81,6 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "k", command: "backward-item", description: "Previous line" },
       { sequence: "n", command: "forward-item", description: "Next line" },
       { sequence: "p", command: "backward-item", description: "Previous line" },
-      { sequence: "SPC", command: "scroll-page-down", description: "Scroll down one page" },
       { sequence: "DEL", command: "scroll-page-up", description: "Scroll up one page" },
       { sequence: "g", command: "first-item", description: "Beginning of buffer" },
       { sequence: "G", command: "last-item", description: "End of buffer" },
@@ -85,6 +94,12 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "C-c C-l", command: "markdown-copy-link", description: "Copy shareable link" },
       { sequence: "C-c C-b", command: "backlinks", description: "Show backlinks" },
       { sequence: "q", command: "kill-this-buffer", description: "Close article" },
+      { sequence: "SPC m f", command: "markdown-follow-link", description: "Follow link" },
+      { sequence: "SPC m o", command: "toggle-outline", description: "Toggle outline" },
+      { sequence: "SPC m b", command: "backlinks", description: "Show backlinks" },
+      { sequence: "SPC m c", command: "markdown-copy-link", description: "Copy link" },
+      { sequence: "SPC m n", command: "markdown-next-heading", description: "Next heading" },
+      { sequence: "SPC m p", command: "markdown-previous-heading", description: "Previous heading" },
     ],
   },
   org: {
@@ -98,7 +113,6 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "k", command: "backward-item", description: "Previous line" },
       { sequence: "n", command: "forward-item", description: "Next line" },
       { sequence: "p", command: "backward-item", description: "Previous line" },
-      { sequence: "SPC", command: "scroll-page-down", description: "Scroll down one page" },
       { sequence: "DEL", command: "scroll-page-up", description: "Scroll up one page" },
       { sequence: "g", command: "first-item", description: "Beginning of buffer" },
       { sequence: "G", command: "last-item", description: "End of buffer" },
@@ -112,6 +126,12 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "M-p", command: "markdown-previous-heading", description: "Previous heading" },
       { sequence: "u", command: "browser-back", description: "History back" },
       { sequence: "q", command: "kill-this-buffer", description: "Close note" },
+      { sequence: "SPC m t", command: "org-toggle-todo", description: "Toggle TODO at point" },
+      { sequence: "SPC m f", command: "markdown-follow-link", description: "Follow link" },
+      { sequence: "SPC m o", command: "org-toggle-fold", description: "Fold/unfold section" },
+      { sequence: "SPC m b", command: "backlinks", description: "Show backlinks" },
+      { sequence: "SPC m n", command: "markdown-next-heading", description: "Next heading" },
+      { sequence: "SPC m p", command: "markdown-previous-heading", description: "Previous heading" },
     ],
   },
   todo: {
@@ -128,6 +148,9 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "f", command: "cycle-todo-filter", description: "Cycle state filter" },
       { sequence: "c", command: "clear-todo-overrides", description: "Clear local overrides" },
       { sequence: "q", command: "kill-this-buffer", description: "Close TODO list" },
+      { sequence: "SPC m t", command: "toggle-todo", description: "Toggle selected task" },
+      { sequence: "SPC m f", command: "cycle-todo-filter", description: "Cycle state filter" },
+      { sequence: "SPC m c", command: "clear-todo-overrides", description: "Clear local overrides" },
     ],
   },
   graph: {
@@ -142,6 +165,7 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "a", command: "open-graph", description: "Show the whole graph" },
       { sequence: "f", command: "graph-focus-selected", description: "Focus selected node" },
       { sequence: "q", command: "kill-this-buffer", description: "Close graph" },
+      { sequence: "SPC m f", command: "graph-focus-selected", description: "Focus selected node" },
     ],
   },
   pdf: {
@@ -151,6 +175,7 @@ export const MODES: Record<string, ModeDefinition> = {
     bindings: [
       { sequence: "o", command: "open-asset-external", description: "Open PDF in a new tab" },
       { sequence: "q", command: "kill-this-buffer", description: "Close PDF" },
+      { sequence: "SPC m o", command: "open-asset-external", description: "Open PDF externally" },
     ],
   },
   image: {
@@ -164,6 +189,10 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "0", command: "image-zoom-reset", description: "Reset zoom" },
       { sequence: "o", command: "open-asset-external", description: "Open original" },
       { sequence: "q", command: "kill-this-buffer", description: "Close image" },
+      { sequence: "SPC m +", command: "image-zoom-in", description: "Zoom in" },
+      { sequence: "SPC m -", command: "image-zoom-out", description: "Zoom out" },
+      { sequence: "SPC m 0", command: "image-zoom-reset", description: "Reset zoom" },
+      { sequence: "SPC m o", command: "open-asset-external", description: "Open original" },
     ],
   },
   code: {
@@ -176,6 +205,8 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "w", command: "toggle-code-wrap", description: "Toggle soft wrap" },
       { sequence: "o", command: "open-asset-external", description: "Open/download source" },
       { sequence: "q", command: "kill-this-buffer", description: "Close code" },
+      { sequence: "SPC m w", command: "toggle-code-wrap", description: "Toggle soft wrap" },
+      { sequence: "SPC m o", command: "open-asset-external", description: "Open/download source" },
     ],
   },
   keymap: {
@@ -191,6 +222,9 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "d", command: "unbind-key-at-point", description: "Unbind selected key" },
       { sequence: "R", command: "reset-keymap", description: "Reset all overrides" },
       { sequence: "q", command: "kill-this-buffer", description: "Close keymap editor" },
+      { sequence: "SPC m r", command: "rebind-key-at-point", description: "Rebind selected key" },
+      { sequence: "SPC m d", command: "unbind-key-at-point", description: "Unbind selected key" },
+      { sequence: "SPC m R", command: "reset-keymap", description: "Reset all overrides" },
     ],
   },
   directory: {
@@ -216,6 +250,12 @@ export const MODES: Record<string, ModeDefinition> = {
       { sequence: "C", command: "dired-copy-marked", description: "Copy marked paths" },
       { sequence: "O", command: "dired-open-marked", description: "Open marked as buffers" },
       { sequence: "q", command: "kill-this-buffer", description: "Close directory" },
+      { sequence: "SPC m s", command: "cycle-directory-sort", description: "Sort entries" },
+      { sequence: "SPC m h", command: "toggle-directory-hidden", description: "Show/hide dotfiles" },
+      { sequence: "SPC m m", command: "mark-entry", description: "Mark/unmark entry" },
+      { sequence: "SPC m u", command: "unmark-all", description: "Unmark all" },
+      { sequence: "SPC m c", command: "copy-path", description: "Copy path" },
+      { sequence: "SPC m g", command: "refresh-directory", description: "Refresh" },
     ],
   },
   search: {
@@ -249,7 +289,6 @@ export const MODES: Record<string, ModeDefinition> = {
     bindings: [
       { sequence: "n", command: "scroll-line-down", description: "Scroll down" },
       { sequence: "p", command: "scroll-line-up", description: "Scroll up" },
-      { sequence: "SPC", command: "scroll-page-down", description: "Scroll down one page" },
       { sequence: "DEL", command: "scroll-page-up", description: "Scroll up one page" },
       { sequence: "g", command: "scroll-to-top", description: "Top" },
       { sequence: "G", command: "scroll-to-bottom", description: "Bottom" },
@@ -295,11 +334,11 @@ export const MODES: Record<string, ModeDefinition> = {
     name: "eshell",
     label: "Eshell",
     description:
-      "A native Emacs shell over the virtual filesystem. The input line owns typing, history, completion and C-l; M-x and C-x prefixes still reach Emacs.",
+      "A native Emacs shell over the virtual filesystem. The input line owns typing, history (ArrowUp/ArrowDown, C-p/C-n), completion and C-l; M-x and C-x prefixes still reach Emacs.",
     bindings: [
       { sequence: "C-l", command: "eshell-clear", description: "Clear transcript" },
-      { sequence: "M-p", command: "eshell-history-prev", description: "Previous command" },
-      { sequence: "M-n", command: "eshell-history-next", description: "Next command" },
+      { sequence: "SPC m c", command: "eshell-clear", description: "Clear transcript" },
+      { sequence: "SPC m f", command: "focus-eshell-input", description: "Focus the input line" },
     ],
   },
 };

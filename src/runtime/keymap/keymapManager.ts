@@ -355,6 +355,32 @@ export function dispatchKey(event: KeyEventLike): DispatchResult {
   return "ignored";
 }
 
+export function currentModeName(): string {
+  return activeMode();
+}
+
+/**
+ * Run or extend a pending prefix from a which-key click. Mirrors `dispatchKey`
+ * for the token that the user would otherwise type.
+ */
+export function activatePrefixToken(token: string): void {
+  const state = workspaceStore.getState();
+  const prefix = state.prefixKeys;
+  if (prefix.length === 0) return;
+  const sequence =
+    prefix.length === 1 && prefix[0] === ESCAPE_KEY ? [`M-${token}`] : [...prefix, token];
+  const node = lookupTrie(combinedTrieForMode(activeMode()), sequence);
+  if (!node) return;
+  if (node.children.size > 0) {
+    state.setPrefixKeys(sequence);
+    return;
+  }
+  if (node.binding) {
+    state.setPrefixKeys([]);
+    void commandRegistry.invoke(node.binding.command, getCommandContext());
+  }
+}
+
 export function prefixSuggestions(): KeySuggestion[] {
   const state = workspaceStore.getState();
   const prefix = state.prefixKeys;
@@ -405,7 +431,11 @@ export function defaultBindings(): KeyBinding[] {
 
 export function bindingForCommand(command: string, mode?: string): string {
   const merged = mode ? allBindingsForMode(mode) : effectiveGlobalBindings;
-  return merged.find((binding) => binding.command === command)?.sequence ?? "";
+  const matches = merged.filter((binding) => binding.command === command);
+  // Leader aliases are conveniences; show the classic/direct binding when one
+  // exists so M-x hints and menus keep the Emacs-native key.
+  const direct = matches.find((binding) => !binding.sequence.startsWith("SPC "));
+  return (direct ?? matches[0])?.sequence ?? "";
 }
 
 export function commandNameForSequence(input: string): {

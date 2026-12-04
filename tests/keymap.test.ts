@@ -6,6 +6,8 @@ import {
   mergeBindingLists,
   parseKeySequence,
   prefixSuggestions,
+  activatePrefixToken,
+  combinedTrieForMode,
 } from "@/runtime/keymap/keymapManager";
 import type { KeyBinding } from "@/runtime/keymap/keymapTypes";
 import { workspaceStore } from "@/stores/workspaceStore";
@@ -95,5 +97,43 @@ describe("which-key suggestions", () => {
     expect(tokens).toContain("C-f");
     expect(tokens).toContain("b");
     workspaceStore.setState({ prefixKeys: [] });
+  });
+
+  it("shows the Spacemacs leader groups", () => {
+    workspaceStore.setState({ prefixKeys: ["SPC"] });
+    const tokens = prefixSuggestions().map((suggestion) => suggestion.token);
+    expect(tokens).toEqual(expect.arrayContaining(["f", "b", "s", "w", "h", "t"]));
+    const files = prefixSuggestions().find((suggestion) => suggestion.token === "f");
+    expect(files?.isPrefix).toBe(true);
+    expect(files?.description).toBe("files");
+    workspaceStore.setState({ prefixKeys: [] });
+  });
+
+  it("descends into a leader group", () => {
+    workspaceStore.setState({ prefixKeys: ["SPC"] });
+    activatePrefixToken("f");
+    expect(workspaceStore.getState().prefixKeys).toEqual(["SPC", "f"]);
+    workspaceStore.setState({ prefixKeys: [] });
+  });
+});
+
+describe("evil-style source motion", () => {
+  it("binds h/l/w/e/b/0/$ in text modes", () => {
+    const trie = combinedTrieForMode("markdown");
+    expect(lookupTrie(trie, ["h"])?.binding?.command).toBe("backward-char");
+    expect(lookupTrie(trie, ["l"])?.binding?.command).toBe("forward-char");
+    expect(lookupTrie(trie, ["w"])?.binding?.command).toBe("forward-word-start");
+    expect(lookupTrie(trie, ["0"])?.binding?.command).toBe("move-beginning-of-line");
+    expect(lookupTrie(trie, ["$"])?.binding?.command).toBe("move-end-of-line");
+  });
+
+  it("exposes mode-local leader commands through SPC m", () => {
+    const trie = combinedTrieForMode("markdown");
+    expect(lookupTrie(trie, ["SPC", "m", "f"])?.binding?.command).toBe(
+      "markdown-follow-link",
+    );
+    expect(lookupTrie(trie, ["SPC", "m", "n"])?.binding?.command).toBe(
+      "markdown-next-heading",
+    );
   });
 });

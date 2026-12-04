@@ -6,6 +6,7 @@ import { commandRegistry } from "@/runtime/command/commandRegistry";
 import { ensureHelp, getCurrentBuffer, showBuffer } from "@/runtime/buffer/bufferManager";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { APP } from "@/app/config";
+import { prefixLabels } from "@/runtime/keymap/defaultKeymap";
 import { padEndVisual } from "@/utils/displayWidth";
 
 function rows(bindings: KeyBinding[]) {
@@ -51,6 +52,17 @@ export function buildOverviewHelp(): HelpData {
     binding.sequence.startsWith("C-x") || binding.sequence.startsWith("C-h"),
   );
 
+  // Top-level Spacemacs leader groups, straight from the which-key labels so
+  // the help buffer and the live panel never disagree.
+  const leaderLines = Object.entries(prefixLabels)
+    .filter(([sequence]) => sequence === "SPC" || sequence.startsWith("SPC "))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([sequence, label]) =>
+      sequence === "SPC"
+        ? `SPC SPC             ${label} (execute-extended-command)`
+        : `${padEndVisual(sequence, 20)} ${label}`,
+    );
+
   const commands = commandRegistry.list();
   const commandLines = commands.map(
     (command) => `${padEndVisual(command.name, 32)} ${command.description}`,
@@ -64,8 +76,13 @@ export function buildOverviewHelp(): HelpData {
     },
     {
       title: "Prefix keys",
-      body: "C-x and C-h are prefixes, not commands. Press them, then choose a continuation.",
+      body: "C-x, C-h and SPC are prefixes, not commands. Press them, then choose a continuation; a which-key panel lists what is reachable while the prefix is pending.",
       bindings: rows(prefixBindings),
+    },
+    {
+      title: "Spacemacs leader",
+      body: "SPC opens the leader menu and SPC SPC is M-x. C-v / M-v still page the buffer; SPC is reserved for the leader in every mode.",
+      lines: leaderLines,
     },
     {
       title: `Current mode — ${definition.label}`,
