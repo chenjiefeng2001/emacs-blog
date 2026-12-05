@@ -172,6 +172,24 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   });
 
   registry.register({
+    name: "toggle-boot-animation",
+    description: "Toggle the terminal startup animation mask (applies on next start)",
+    run() {
+      const prefs = preferenceStore.getState();
+      const next = !prefs.showBootAnimation;
+      prefs.setShowBootAnimation(next);
+      workspaceStore
+        .getState()
+        .pushMessage(
+          next
+            ? "Boot animation on (plays on next start)"
+            : "Boot animation off (applies on next start)",
+          "info",
+        );
+    },
+  });
+
+  registry.register({
     name: "menu-bar-open",
     description: "Open the menu bar and select the first menu (F10)",
     run() {

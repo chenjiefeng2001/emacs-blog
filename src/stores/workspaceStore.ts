@@ -49,6 +49,8 @@ export interface WorkspaceState {
   prefixKeys: string[];
   linkHintsActive: boolean;
   booted: boolean;
+  /** Terminal startup mask is on screen (dismissed by animation end or any key). */
+  bootMaskActive: boolean;
 
   setStatus(status: WorkspaceState["status"], error?: string | null): void;
   setContent(
@@ -73,6 +75,7 @@ export interface WorkspaceState {
   setPrefixKeys(keys: string[]): void;
   setLinkHintsActive(active: boolean): void;
   setBooted(booted: boolean): void;
+  setBootMaskActive(active: boolean): void;
   resetRuntime(): void;
 }
 
@@ -92,6 +95,7 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
   prefixKeys: [],
   linkHintsActive: false,
   booted: false,
+  bootMaskActive: false,
 
   setStatus(status, error = null) {
     set({ status, error });
@@ -186,6 +190,10 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
     set({ booted });
   },
 
+  setBootMaskActive(active) {
+    set({ bootMaskActive: active });
+  },
+
   resetRuntime() {
     set({
       buffers: {},
@@ -194,6 +202,7 @@ export const workspaceStore = createStore<WorkspaceState>()((set, get) => ({
       messages: [],
       prefixKeys: [],
       linkHintsActive: false,
+      bootMaskActive: false,
       minibuffer: { ...initialMinibuffer, hint: "Workspace reset.", hintKind: "success" },
     });
   },

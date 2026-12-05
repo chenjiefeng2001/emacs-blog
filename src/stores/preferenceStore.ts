@@ -17,6 +17,8 @@ export interface PreferenceState {
   todoOverrides: Record<string, string>;
   keymapOverrides: Record<string, string | null>;
   restoreSession: boolean;
+  /** Terminal boot animation mask shown on startup (see BootMask). */
+  showBootAnimation: boolean;
   titleBarVisible: boolean;
   menuBarVisible: boolean;
   tabLineVisible: boolean;
@@ -41,6 +43,7 @@ export interface PreferenceState {
   setKeyOverride(sequence: string, command: string | null): void;
   resetKeymap(): void;
   setRestoreSession(value: boolean): void;
+  setShowBootAnimation(value: boolean): void;
   setChromeVisible(target: "titleBar" | "menuBar" | "tabLine", value: boolean): void;
   setStartupStyle(style: StartupStyle): void;
   setFrameMode(mode: FrameMode): void;
@@ -81,6 +84,7 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
   todoOverrides: {},
   keymapOverrides: {},
   restoreSession: true,
+  showBootAnimation: true,
   titleBarVisible: false,
   menuBarVisible: true,
   tabLineVisible: false,
@@ -168,6 +172,10 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
     set({ restoreSession: value });
   },
 
+  setShowBootAnimation(value) {
+    set({ showBootAnimation: value });
+  },
+
   setChromeVisible(target, value) {
     if (target === "titleBar") set({ titleBarVisible: value });
     else if (target === "menuBar") set({ menuBarVisible: value });
@@ -219,6 +227,9 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       ...(typeof snapshot.restoreSession === "boolean"
         ? { restoreSession: snapshot.restoreSession }
         : {}),
+      ...(typeof snapshot.showBootAnimation === "boolean"
+        ? { showBootAnimation: snapshot.showBootAnimation }
+        : {}),
       ...(typeof snapshot.titleBarVisible === "boolean"
         ? { titleBarVisible: false }
         : {}),
@@ -254,6 +265,7 @@ export const preferenceStore = createStore<PreferenceState>()((set, get) => ({
       todoOverrides: {},
       keymapOverrides: {},
       restoreSession: true,
+      showBootAnimation: true,
       titleBarVisible: false,
       menuBarVisible: true,
       tabLineVisible: false,

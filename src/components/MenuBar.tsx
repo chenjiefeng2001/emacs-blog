@@ -77,6 +77,7 @@ const MENUS: MenuDefinition[] = [
       { label: "Reset font size", command: "reset-font-size" },
       { separator: true },
       { label: "Toggle menu bar", command: "toggle-menu-bar" },
+      { label: "Toggle boot animation", command: "toggle-boot-animation" },
       { label: "Startup buffer…", command: "set-startup-style" },
       { separator: true },
       {

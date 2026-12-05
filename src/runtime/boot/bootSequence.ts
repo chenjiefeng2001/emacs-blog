@@ -36,7 +36,24 @@ function plural(count: number, singular: string, pluralForm = `${singular}s`): s
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
-/** Startup log lines derived from real build data. No spinner, no overlay. */
+/**
+ * Whether the terminal boot mask should play: preference on, not a deep
+ * link (those open their buffer immediately), and no reduced-motion
+ * request from the OS.
+ */
+export function shouldShowBootMask(deepLink = isDeepLink()): boolean {
+  if (deepLink) return false;
+  if (!preferenceStore.getState().showBootAnimation) return false;
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/** Startup log lines derived from real build data. Also replayed by the boot mask. */
 export function buildBootLines(deepLink = false): string[] {
   const state = workspaceStore.getState();
   const build = state.build;
@@ -66,9 +83,9 @@ export function buildBootLines(deepLink = false): string[] {
 }
 
 /**
- * Write the startup log into *Messages* and return immediately. Emacs starts
- * instantly, so there is deliberately no animated splash: the echo area only
- * shows the final line, while the full log stays available in *Messages*.
+ * Write the startup log into *Messages*. When the boot animation
+ * preference is on, the same lines are replayed under the terminal boot
+ * mask (see BootMask) so the frame opens like `emacs -nw` booting.
  */
 export async function runBootSequence(options: BootSequenceOptions): Promise<void> {
   const startedAt = performance.now();

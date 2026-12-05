@@ -201,6 +201,7 @@ click an entry or type the key. `SPC m` exposes buffer-local commands.
 | `SPC w s` / `SPC w v` | Split below / right |
 | `SPC t t` / `SPC t m` | Toggle theme / menu bar |
 | `SPC t l` | Toggle line truncation (`toggle-truncate-lines`) |
+| `SPC t a` | Toggle terminal boot animation mask (`toggle-boot-animation`) |
 | `SPC t n` | Toggle line numbers (`display-line-numbers-mode`) |
 | `SPC h h` / `SPC h k` | Help / describe key |
 | `SPC g g` / `SPC g t` | Graph / TODO list |

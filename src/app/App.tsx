@@ -6,6 +6,7 @@ import { MenuBar } from "@/components/MenuBar";
 import { WindowContainer } from "@/components/WindowContainer";
 import { Minibuffer } from "@/components/Minibuffer";
 import { WhichKey } from "@/components/WhichKey";
+import { BootMask } from "@/components/BootMask";
 import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
 
 function LoadingBuffer({ message }: { message: string }) {
@@ -64,6 +65,7 @@ export function App() {
 
       <WhichKey />
       <Minibuffer />
+      <BootMask />
     </div>
   );
 }

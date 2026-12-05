@@ -97,6 +97,7 @@ export const defaultKeymap: KeyBinding[] = [
   { sequence: "SPC t f", command: "toggle-frame-mode", description: "Toggle frame mode" },
   { sequence: "SPC t l", command: "toggle-truncate-lines", description: "Toggle truncate lines" },
   { sequence: "SPC t n", command: "toggle-line-numbers", description: "Toggle line numbers" },
+  { sequence: "SPC t a", command: "toggle-boot-animation", description: "Toggle boot animation" },
 
   // Help
   { sequence: "SPC h h", command: "help-command", description: "Help" },

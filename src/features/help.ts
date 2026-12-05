@@ -99,6 +99,7 @@ export function buildOverviewHelp(): HelpData {
         `menu-bar-open       open the menu bar (F10, M-\`)`,
         `toggle-menu-bar     show or hide the menu bar`,
         `toggle-frame-mode   switch between the TTY and GUI frame`,
+        `toggle-boot-animation  show/hide the terminal boot mask on startup (SPC t a; any key skips it)`,
       ],
     },
     {

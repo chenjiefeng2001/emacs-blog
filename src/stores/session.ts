@@ -40,6 +40,7 @@ export interface PreferenceSnapshot {
   todoOverrides?: Record<string, string>;
   keymapOverrides?: Record<string, string | null>;
   restoreSession?: boolean;
+  showBootAnimation?: boolean;
   titleBarVisible?: boolean;
   menuBarVisible?: boolean;
   tabLineVisible?: boolean;
@@ -103,6 +104,7 @@ const preferenceSchema = z
     todoOverrides: z.record(z.string(), z.string()),
     keymapOverrides: z.record(z.string(), z.string().nullable()),
     restoreSession: z.boolean(),
+    showBootAnimation: z.boolean(),
     titleBarVisible: z.boolean(),
     menuBarVisible: z.boolean(),
     tabLineVisible: z.boolean(),
@@ -267,6 +269,7 @@ function serializePreferences(): PreferenceSnapshot {
     todoOverrides: prefs.todoOverrides,
     keymapOverrides: prefs.keymapOverrides,
     restoreSession: prefs.restoreSession,
+    showBootAnimation: prefs.showBootAnimation,
     titleBarVisible: prefs.titleBarVisible,
     menuBarVisible: prefs.menuBarVisible,
     tabLineVisible: prefs.tabLineVisible,

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { dispatchKey } from "@/runtime/keymap/keymapManager";
+import { workspaceStore } from "@/stores/workspaceStore";
 
 /**
  * One global keydown listener. It runs in the capture phase so the global
@@ -12,6 +13,13 @@ export function useGlobalKeymap(): void {
     const handler = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
       if (event.isComposing || event.keyCode === 229) return;
+      // The boot mask owns the keyboard: the first keypress lifts it and
+      // is consumed (nothing executes, nothing types underneath).
+      if (workspaceStore.getState().bootMaskActive) {
+        workspaceStore.getState().setBootMaskActive(false);
+        event.preventDefault();
+        return;
+      }
       // Menus own Escape and their own focus handling.
       if (document.querySelector(".menu-dropdown")) return;
 
