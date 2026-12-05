@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  charAt,
+  charCount,
+  charIndexForVisualColumn,
   charWidth,
   getVisualWidth,
   padEndVisual,
   padStartVisual,
   truncateVisual,
   sliceVisual,
+  visualColumnOf,
 } from "@/utils/displayWidth";
 
 describe("displayWidth", () => {
@@ -35,5 +39,24 @@ describe("displayWidth", () => {
     expect(sliceVisual("a日b", 0, 1)).toBe("a");
     expect(sliceVisual("a日b", 1, 3)).toBe("日");
     expect(sliceVisual("a日b", 3, 4)).toBe("b");
+  });
+
+  it("counts characters as code points, not UTF-16 units", () => {
+    expect(charCount("a😀日")).toBe(3);
+    expect(charAt("a😀日", 1)).toBe("😀");
+    expect(charAt("a😀日", 3)).toBe("");
+    expect(charCount("")).toBe(0);
+  });
+
+  it("maps between visual columns and character indices for goal-column motion", () => {
+    // CJK line: 4 characters in 8 cells. Goal cell 8 lands past the last char.
+    expect(visualColumnOf("日本語a", 2)).toBe(4);
+    expect(charIndexForVisualColumn("日本語a", 6)).toBe(3);
+    expect(charIndexForVisualColumn("日本語a", 8)).toBe(4);
+    expect(charIndexForVisualColumn("日本語a", 99)).toBe(4);
+    // Goal inside a wide character resolves to that character's start.
+    expect(charIndexForVisualColumn("a日b", 2)).toBe(2);
+    expect(visualColumnOf("a😀b", 2)).toBe(3);
+    expect(charIndexForVisualColumn("a😀b", 3)).toBe(2);
   });
 });

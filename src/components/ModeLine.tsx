@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { AppBuffer, LeafWindow } from "@/shared/types";
 import { getModeDefinition } from "@/runtime/mode/modes";
-import { listLeaves } from "@/runtime/window/windowManager";
+import { effectivePoint, listLeaves } from "@/runtime/window/windowManager";
 import { useWorkspace } from "@/stores/hooks";
 
 function positionLabel(percent: number): string {
@@ -29,7 +29,10 @@ export function ModeLine({
   const stateToken = `-UUU:${indicator}--F1`;
   const shell = buffer?.type === "eshell" ? buffer.shell : undefined;
   const cwdLabel = !shell || shell.cwd === "/" ? "~" : `~${shell.cwd}`;
-  const lineNumber = shell ? shell.transcript.length : (buffer?.cursor ?? 0) + 1;
+  // Report this window's point, not the buffer-global one another window moved.
+  const point = buffer ? effectivePoint(leaf.id, buffer) : undefined;
+  const lineNumber = shell ? shell.transcript.length : (point?.cursor ?? 0) + 1;
+  const isTextBuffer = buffer?.type === "markdown" || buffer?.type === "org";
   const [view, setView] = useState({ percent: 0, all: false });
 
   useEffect(() => {
@@ -61,6 +64,7 @@ export function ModeLine({
       <span className="mode-line-name">{buffer?.name ?? "*empty*"}</span>
       <span className="mode-line-position">{position}</span>
       <span className="mode-line-line">L{lineNumber}</span>
+      {isTextBuffer && <span className="mode-line-line">C{(point?.column ?? 0) + 1}</span>}
       <span className="mode-line-cwd">{shell ? `[${cwdLabel}]` : ""}</span>
       <span className="mode-line-mode">
         ({mode.label}

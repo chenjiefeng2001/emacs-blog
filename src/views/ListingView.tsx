@@ -1,5 +1,6 @@
 import type { AppBuffer } from "@/shared/types";
 import { activateListingItem } from "@/features/items";
+import { patchListingCursor } from "@/features/listingService";
 import { formatBytes } from "@/features/directory";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { findLeaf, listLeaves } from "@/runtime/window/windowManager";
@@ -86,6 +87,7 @@ export function ListingView({
           ariaLabel={data.title}
           className="listing-items"
           emptyText={data.emptyText ?? "No buffers."}
+          onCursorChange={(index) => patchListingCursor(buffer.id, index)}
         />
 
         <footer className="view-footer">
@@ -131,6 +133,7 @@ export function ListingView({
         ariaLabel={data.title}
         className="listing-items"
         emptyText={data.emptyText ?? "Nothing here."}
+        onCursorChange={(index) => patchListingCursor(buffer.id, index)}
       />
 
       <footer className="view-footer">

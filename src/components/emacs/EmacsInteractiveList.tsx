@@ -83,6 +83,7 @@ export function EmacsInteractiveList({
   header,
   emptyText,
   className,
+  onCursorChange,
 }: {
   rows: EmacsListRow[];
   cursor: number;
@@ -91,6 +92,11 @@ export function EmacsInteractiveList({
   header?: EmacsLineColumn[];
   emptyText?: ReactNode;
   className?: string;
+  /**
+   * Mouse-1 on a row places point (cursor) on that row first, then the
+   * row's activation runs — the same order Emacs buttons observe.
+   */
+  onCursorChange?: (index: number) => void;
 }) {
   const safeCursor = Math.min(cursor, Math.max(0, rows.length - 1));
 
@@ -132,6 +138,14 @@ export function EmacsInteractiveList({
       focused={focused}
       ariaLabel={ariaLabel}
       className={`emacs-interactive-list ${className ?? ""}`}
+      onPointChange={
+        onCursorChange
+          ? (index) => {
+              const rowIndex = header ? index - 1 : index;
+              if (rowIndex >= 0 && rowIndex < rows.length) onCursorChange(rowIndex);
+            }
+          : undefined
+      }
     />
   );
 }

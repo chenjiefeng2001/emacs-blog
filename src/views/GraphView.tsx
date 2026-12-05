@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { AppBuffer } from "@/shared/types";
 import { displayGraphNodes, graphForBuffer, selectedGraphNode } from "@/features/graph";
 import { openRoutePath } from "@/runtime/buffer/bufferManager";
+import { workspaceStore } from "@/stores/workspaceStore";
 import { echoPreview, EmacsInteractiveList, type EmacsListRow } from "@/components/emacs/EmacsInteractiveList";
 
 /**
@@ -71,6 +72,13 @@ export function GraphView({
         ariaLabel="Graph nodes"
         className="graph-node-list"
         emptyText="No graph nodes."
+        onCursorChange={(index) => {
+          if (buffer.graph) {
+            workspaceStore
+              .getState()
+              .patchBuffer(buffer.id, { graph: { ...buffer.graph, cursor: index } });
+          }
+        }}
       />
 
       {selected && (

@@ -11,6 +11,7 @@ import type {
   FrameMode,
   TodoBufferData,
   WindowNode,
+  WindowPoint,
 } from "@/shared/types";
 import {
   PREFERENCES_KEY,
@@ -138,13 +139,23 @@ function sanitizeWindow(value: unknown, depth = 0): WindowNode | null {
 
   if (node.kind === "leaf") {
     if (typeof node.id !== "string" || typeof node.bufferId !== "string") return null;
-    const viewStates: Record<string, { scrollTop: number }> = {};
+    const viewStates: Record<string, { scrollTop: number; point?: WindowPoint }> = {};
     if (node.viewStates && typeof node.viewStates === "object") {
       for (const [key, raw] of Object.entries(node.viewStates as Record<string, unknown>)) {
         if (raw && typeof raw === "object" && typeof (raw as { scrollTop?: unknown }).scrollTop === "number") {
-          viewStates[key] = {
+          const entry: { scrollTop: number; point?: WindowPoint } = {
             scrollTop: Math.max(0, (raw as { scrollTop: number }).scrollTop),
           };
+          const rawPoint = (raw as { point?: unknown }).point;
+          if (rawPoint && typeof rawPoint === "object") {
+            const point = rawPoint as Record<string, unknown>;
+            const clean: WindowPoint = {};
+            if (typeof point.cursor === "number") clean.cursor = Math.max(0, point.cursor);
+            if (typeof point.column === "number") clean.column = Math.max(0, point.column);
+            if (typeof point.goalColumn === "number") clean.goalColumn = Math.max(0, point.goalColumn);
+            if (Object.keys(clean).length > 0) entry.point = clean;
+          }
+          viewStates[key] = entry;
         }
       }
     }

@@ -301,12 +301,25 @@ export interface MessageEntry {
   at: number;
 }
 
+/** Point remembered by one window for one buffer (Emacs window-point). */
+export interface WindowPoint {
+  /** Absolute source line. */
+  cursor?: number;
+  /** Character (code-point) column inside that line. */
+  column?: number;
+  /** Visual goal column for vertical motion. */
+  goalColumn?: number;
+}
+
 export interface LeafWindow {
   kind: "leaf";
   id: string;
   bufferId: string;
-  /** Scroll memory is per window, per buffer (Emacs-like). */
-  viewStates: Record<string, { scrollTop: number }>;
+  /**
+   * Scroll and point memory are per window, per buffer (Emacs-like): the
+   * same buffer shown in two windows has two independent points.
+   */
+  viewStates: Record<string, { scrollTop: number; point?: WindowPoint }>;
 }
 
 export interface SplitWindow {

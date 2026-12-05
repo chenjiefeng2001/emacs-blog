@@ -1,5 +1,5 @@
 import { workspaceStore } from "@/stores/workspaceStore";
-import type { LeafWindow, SplitWindow, WindowNode } from "@/shared/types";
+import type { LeafWindow, SplitWindow, WindowNode, WindowPoint } from "@/shared/types";
 
 let windowCounter = 0;
 
@@ -143,7 +143,36 @@ export function updateViewState(
     if (leaf.id !== leafId) return leaf;
     return {
       ...leaf,
-      viewStates: { ...leaf.viewStates, [bufferId]: { scrollTop: Math.max(0, scrollTop) } },
+      viewStates: {
+        ...leaf.viewStates,
+        [bufferId]: {
+          ...leaf.viewStates[bufferId],
+          scrollTop: Math.max(0, scrollTop),
+        },
+      },
+    };
+  });
+}
+
+/** Set (merge) the remembered point of one window for one buffer. */
+export function updateViewPoint(
+  node: WindowNode,
+  leafId: string,
+  bufferId: string,
+  point: WindowPoint,
+): WindowNode {
+  return mapLeaves(node, (leaf) => {
+    if (leaf.id !== leafId) return leaf;
+    const existing = leaf.viewStates[bufferId];
+    return {
+      ...leaf,
+      viewStates: {
+        ...leaf.viewStates,
+        [bufferId]: {
+          scrollTop: existing?.scrollTop ?? 0,
+          point: { ...existing?.point, ...point },
+        },
+      },
     };
   });
 }
@@ -172,7 +201,18 @@ export function splitActiveWindow(orientation: "row" | "column") {
     kind: "leaf",
     id: nextWindowId(),
     bufferId: focused.bufferId,
-    viewStates: focused.bufferId ? { [focused.bufferId]: { scrollTop: 0 } } : {},
+    // Emacs split-window: the new window starts at the same point the old
+    // window had for this buffer (then the two points diverge freely).
+    viewStates: focused.bufferId
+      ? {
+          [focused.bufferId]: {
+            scrollTop: focused.viewStates[focused.bufferId]?.scrollTop ?? 0,
+            point: {
+              ...focused.viewStates[focused.bufferId]?.point,
+            },
+          },
+        }
+      : {},
   };
   const windows = splitLeaf(state.windows, focused.id, orientation, newLeaf);
   if (!windows) return;
@@ -261,6 +301,37 @@ export function rememberScroll(windowId: string, bufferId: string, scrollTop: nu
 export function getViewScroll(windowId: string, bufferId: string): number | undefined {
   const focused = findLeaf(workspaceStore.getState().windows, windowId);
   return focused?.viewStates[bufferId]?.scrollTop;
+}
+
+/** Remember point for (window, buffer) without disturbing scroll memory. */
+export function rememberWindowPoint(windowId: string, bufferId: string, point: WindowPoint) {
+  const state = workspaceStore.getState();
+  state.setWindows(updateViewPoint(state.windows, windowId, bufferId, point));
+}
+
+export function getWindowPoint(
+  windowId: string | null | undefined,
+  bufferId: string,
+): WindowPoint | undefined {
+  if (!windowId) return undefined;
+  const leaf = findLeaf(workspaceStore.getState().windows, windowId);
+  return leaf?.viewStates[bufferId]?.point;
+}
+
+/**
+ * The effective point of a buffer in a window: the window's remembered
+ * point when it has one, otherwise the buffer point (first display).
+ */
+export function effectivePoint(
+  windowId: string | null | undefined,
+  buffer: { cursor?: number; column?: number; goalColumn?: number; id: string },
+): Required<WindowPoint> {
+  const remembered = getWindowPoint(windowId, buffer.id);
+  return {
+    cursor: remembered?.cursor ?? buffer.cursor ?? 0,
+    column: remembered?.column ?? buffer.column ?? 0,
+    goalColumn: remembered?.goalColumn ?? buffer.goalColumn ?? buffer.column ?? 0,
+  };
 }
 
 export function resizeSplit(splitId: string, ratio: number) {

@@ -12,6 +12,7 @@ import { ModeLine } from "./ModeLine";
 
 export function WindowPane({ window: leaf, focused }: { window: LeafWindow; focused: boolean }) {
   const buffer = useWorkspace((state) => state.buffers[leaf.bufferId]);
+  const minibufferActive = useWorkspace((state) => state.minibuffer.active);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastRestoredKey = useRef<string>("");
   const saveTimer = useRef<number | null>(null);
@@ -88,7 +89,12 @@ export function WindowPane({ window: leaf, focused }: { window: LeafWindow; focu
           }}
         >
           {buffer ? (
-            <BufferContent buffer={buffer} windowId={leaf.id} focused={focused} />
+            <BufferContent
+              buffer={buffer}
+              windowId={leaf.id}
+              focused={focused && !minibufferActive}
+              windowPoint={leaf.viewStates[buffer.id]?.point}
+            />
           ) : (
             <EmptyWindow />
           )}

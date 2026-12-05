@@ -112,6 +112,9 @@ export function KeymapView({
           { content: "Description", className: "keymap-description" },
           { content: "State", width: "8ch" },
         ]}
+        onCursorChange={(index) =>
+          workspaceStore.getState().patchBuffer(buffer.id, { cursor: index })
+        }
       />
 
       <div className="view-footer">

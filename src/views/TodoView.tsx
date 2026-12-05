@@ -12,6 +12,7 @@ import {
   type EmacsListRow,
 } from "@/components/emacs/EmacsInteractiveList";
 import { EmacsTextAction } from "@/components/emacs/EmacsTextAction";
+import { patchTodoBuffer } from "@/runtime/buffer/bufferManager";
 
 export function TodoView({
   buffer,
@@ -116,6 +117,7 @@ export function TodoView({
         emptyText={
           <>No tasks in this state. Add TODO headings to an Org note or press f to change the filter.</>
         }
+        onCursorChange={(index) => patchTodoBuffer(buffer.id, { cursor: index })}
       />
 
       <div className="view-footer">

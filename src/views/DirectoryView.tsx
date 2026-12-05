@@ -5,7 +5,7 @@ import {
   formatModified,
   visibleDirectoryEntries,
 } from "@/features/directory";
-import { openPath } from "@/runtime/buffer/bufferManager";
+import { openPath, patchDirectory } from "@/runtime/buffer/bufferManager";
 import {
   EmacsInteractiveList,
   type EmacsListRow,
@@ -88,6 +88,7 @@ export function DirectoryView({
         ariaLabel="Directory entries"
         className="directory-list"
         emptyText={data.filter ? `No entries matching “${data.filter}”.` : "Empty directory."}
+        onCursorChange={(index) => patchDirectory(buffer.id, { cursor: index })}
       />
 
       <footer className="view-footer">

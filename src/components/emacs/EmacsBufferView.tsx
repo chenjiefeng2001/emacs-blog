@@ -1,6 +1,7 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { workspaceStore } from "@/stores/workspaceStore";
+import { charCount } from "@/utils/displayWidth";
 
 /** A column in a plain-text list row. Widths are terminal cells (`ch`). */
 export interface EmacsLineColumn {
@@ -51,6 +52,46 @@ function lineText(line: EmacsBufferLine): string {
   return line.spans.map((span) => span.text).join("");
 }
 
+/** Nearest character boundary to a point, by laid-out character rects. */
+function columnByRects(
+  root: HTMLElement | null,
+  clientX: number,
+  clientY: number,
+): number | null {
+  if (!root || typeof document === "undefined") return null;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  let cp = 0;
+  let best: number | null = null;
+  let bestRowDistance = Infinity;
+  while ((node = walker.nextNode())) {
+    const textNode = node as Text;
+    let utf16 = 0;
+    for (const char of textNode.textContent ?? "") {
+      const range = document.createRange();
+      range.setStart(textNode, utf16);
+      range.collapse(true);
+      const rect = range.getBoundingClientRect();
+      const rowDistance =
+        clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0;
+      if (rowDistance < bestRowDistance || (rowDistance === bestRowDistance && rect.left <= clientX)) {
+        if (rowDistance < bestRowDistance || best === null) {
+          bestRowDistance = rowDistance;
+          best = cp;
+        } else if (rect.left <= clientX) {
+          best = cp;
+        }
+      } else if (rowDistance === bestRowDistance && best !== null && rect.left > clientX) {
+        // Past the click on the same visual row: keep the previous boundary.
+        break;
+      }
+      utf16 += char.length;
+      cp += 1;
+    }
+  }
+  return best;
+}
+
 /** Map a mouse click to the character offset inside a rendered source line. */
 function columnAtPointer(
   event: ReactMouseEvent<HTMLElement>,
@@ -73,12 +114,24 @@ function columnAtPointer(
       range.collapse(true);
     }
   }
-  if (!range || !root.contains(range.startContainer)) return 0;
+  if (!range || !root.contains(range.startContainer)) {
+    // Click landed outside the text run (past end-of-line padding, or on
+    // the line-number gutter): Emacs places point at the nearest text
+    // edge instead of jumping to column 0. When the native caret APIs
+    // have no answer (clipped points, some engines), pick the nearest
+    // character boundary by its laid-out rectangle.
+    const byRects = columnByRects(root, event.clientX, event.clientY);
+    if (byRects !== null) return Math.min(byRects, charCount(text));
+    const rect = root?.getBoundingClientRect();
+    if (rect && event.clientX >= rect.right) return charCount(text);
+    return 0;
+  }
   const prefix = document.createRange();
   prefix.selectNodeContents(root);
   prefix.setEnd(range.startContainer, range.startOffset);
-  const offset = prefix.toString().length;
-  return Math.max(0, Math.min(offset, text.length));
+  // Count characters (code points), not UTF-16 units, to match point columns.
+  const offset = charCount(prefix.toString());
+  return Math.max(0, Math.min(offset, charCount(text)));
 }
 
 export function EmacsBufferView({
@@ -111,6 +164,22 @@ export function EmacsBufferView({
 }) {
   const viewRef = useRef<HTMLDivElement>(null);
   const lastEchoLine = useRef<number | null>(null);
+  // Cursor is solid only in the selected window of a focused frame; losing
+  // document focus (Alt-Tab) makes it hollow, exactly like `emacs -nw`.
+  const [docFocused, setDocFocused] = useState(
+    () => typeof document === "undefined" || document.hasFocus(),
+  );
+  useEffect(() => {
+    const on = () => setDocFocused(true);
+    const off = () => setDocFocused(false);
+    window.addEventListener("focus", on);
+    window.addEventListener("blur", off);
+    return () => {
+      window.removeEventListener("focus", on);
+      window.removeEventListener("blur", off);
+    };
+  }, []);
+  const solidCursor = focused && docFocused;
   const safePoint = Math.min(Math.max(0, point), Math.max(0, lines.length - 1));
   const selected = lines[safePoint];
   const gutterWidth = `${Math.max(1, ...lines.map((line) => String(line.lineNumber + 1).length)) + 1}ch`;
@@ -149,10 +218,20 @@ export function EmacsBufferView({
       {lines.map((line, index) => {
         const isPoint = index === safePoint;
         const text = lineText(line);
-        const cursorColumn = isPoint ? Math.min(Math.max(0, column), text.length) : -1;
+        const textChars = charCount(text);
+        const cursorColumn = isPoint ? Math.min(Math.max(0, column), textChars) : -1;
         const children: ReactNode[] = [];
         let offset = 0;
         let cursorRendered = false;
+
+        // Mouse-1 first places point at the click (in this window), then
+        // activates the span — so following a link leaves point on the
+        // link, as with push-button/mouse-2 in Emacs.
+        const movePointToClick = (event: ReactMouseEvent<HTMLElement>) => {
+          if (!onPointChange) return;
+          const root = event.currentTarget.closest<HTMLElement>(".emacs-buffer-text");
+          onPointChange(index, columnAtPointer(event, root, text));
+        };
 
         const renderSpan = (
           span: EmacsTextSpan,
@@ -160,7 +239,7 @@ export function EmacsBufferView({
           to: number,
           at: number,
         ) => {
-          const value = span.text.slice(from, to);
+          const value = [...span.text].slice(from, to).join("");
           if (!value) return;
           const key = `${line.lineNumber}:${at}`;
           if (!span.action) {
@@ -177,10 +256,11 @@ export function EmacsBufferView({
               key={key}
               data-emacs-action="true"
               data-span-start={at}
-              data-span-end={at + value.length}
+              data-span-end={at + [...value].length}
               onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
+                movePointToClick(event);
                 span.action?.();
               }}
             >
@@ -191,14 +271,15 @@ export function EmacsBufferView({
 
         for (const span of line.spans) {
           const start = offset;
-          const end = start + span.text.length;
+          const chars = [...span.text];
+          const end = start + chars.length;
           offset = end;
           if (cursorColumn >= start && cursorColumn < end) {
             const at = cursorColumn - start;
             renderSpan(span, 0, at, start);
             children.push(
               <span
-                className={`emacs-cursor ${focused ? "is-solid" : "is-hollow"}`}
+                className={`emacs-cursor ${solidCursor ? "is-solid" : "is-hollow"}`}
                 key={`${line.lineNumber}:cursor`}
                 data-emacs-action={span.action ? "true" : undefined}
                 data-span-start={span.action ? start + at : undefined}
@@ -208,19 +289,20 @@ export function EmacsBufferView({
                     ? (event) => {
                         event.preventDefault();
                         event.stopPropagation();
+                        movePointToClick(event);
                         span.action?.();
                       }
                     : undefined
                 }
               >
-                {span.text[at]}
+                {chars[at]}
               </span>,
             );
-            renderSpan(span, at + 1, span.text.length, start + at + 1);
+            renderSpan(span, at + 1, chars.length, start + at + 1);
             cursorRendered = true;
             continue;
           }
-          renderSpan(span, 0, span.text.length, start);
+          renderSpan(span, 0, chars.length, start);
         }
 
         // Point at end of line: the terminal paints the cursor over the blank
@@ -228,7 +310,7 @@ export function EmacsBufferView({
         if (isPoint && !cursorRendered) {
           children.push(
             <span
-              className={`emacs-cursor ${focused ? "is-solid" : "is-hollow"}`}
+              className={`emacs-cursor ${solidCursor ? "is-solid" : "is-hollow"}`}
               key={`${line.lineNumber}:cursor`}
             >
               {"\u00a0"}
@@ -255,7 +337,11 @@ export function EmacsBufferView({
               onPointChange(index, columnAtPointer(event, root, text));
             }}
             onPointerEnter={() => {
-              if (line.echoHint) workspaceStore.getState().echoTemporary(line.echoHint, "hint");
+              // Eldoc follows point in the selected window only; hovering
+              // an inactive window must not rewrite the echo area.
+              if (focused && line.echoHint) {
+                workspaceStore.getState().echoTemporary(line.echoHint, "hint");
+              }
             }}
           >
             {lineNumbers && (

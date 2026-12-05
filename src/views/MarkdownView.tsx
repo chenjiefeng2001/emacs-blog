@@ -13,6 +13,9 @@ import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
 import { resolveVfsPath } from "@/shared/paths";
 import { workspaceStore } from "@/stores/workspaceStore";
 import { usePreferences } from "@/stores/hooks";
+import { getVisualWidth } from "@/utils/displayWidth";
+import { getWindowPoint, rememberWindowPoint } from "@/runtime/window/windowManager";
+import type { WindowPoint } from "@/shared/types";
 import {
   EmacsBufferView,
   type EmacsBufferLine,
@@ -84,11 +87,15 @@ function headingSpans(line: ArticleLine, format: DocumentFormat): EmacsTextSpan[
 
 export function MarkdownView({
   buffer,
+  windowId,
   focused,
+  windowPoint,
 }: {
   buffer: AppBuffer;
   windowId: string;
   focused: boolean;
+  /** This window's remembered point for the buffer (Emacs window-point). */
+  windowPoint?: WindowPoint;
 }) {
   const todoOverrides = usePreferences((state) => state.todoOverrides);
   const format: DocumentFormat =
@@ -128,8 +135,27 @@ export function MarkdownView({
     [parsed, hidden],
   );
 
+  // Effective point: this window's remembered point wins over the buffer
+  // point (which only seeds a window that has never shown this buffer).
+  const pointCursor = windowPoint?.cursor ?? buffer.cursor ?? 0;
+  const pointColumn = windowPoint?.column ?? buffer.column ?? 0;
+
+  // Seed this window's point from the buffer point on first display, so
+  // other windows moving the buffer point cannot drag this window along.
+  useEffect(() => {
+    if (getWindowPoint(windowId, buffer.id)) return;
+    rememberWindowPoint(windowId, buffer.id, {
+      cursor: buffer.cursor,
+      column: buffer.column,
+      goalColumn: buffer.goalColumn,
+    });
+    // Only on first display in this window; later point changes arrive
+    // through windowPoint patches, not through this effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [windowId, buffer.id]);
+
   const pointLine = Math.min(
-    Math.max(0, buffer.cursor ?? 0),
+    Math.max(0, pointCursor),
     Math.max(0, parsed.length - 1),
   );
 
@@ -168,6 +194,11 @@ export function MarkdownView({
             column: 0,
             goalColumn: 0,
             folds: (folds ?? []).filter((key) => !key.startsWith("h:") || !hidden.has(line.index)),
+          });
+          rememberWindowPoint(windowId, buffer.id, {
+            cursor: line.index,
+            column: 0,
+            goalColumn: 0,
           });
         }
       }
@@ -276,7 +307,7 @@ export function MarkdownView({
       <EmacsBufferView
         lines={lines}
         point={pointIndex}
-        column={buffer.column ?? 0}
+        column={pointColumn}
         focused={focused}
         ariaLabel={`${buffer.name} (${format === "org" ? "Org" : "Markdown"})`}
         className="source-buffer"
@@ -286,10 +317,16 @@ export function MarkdownView({
         onPointChange={(index, column) => {
           const line = visible[index];
           if (!line) return;
+          const goalColumn = getVisualWidth([...line.text].slice(0, column).join(""));
           workspaceStore.getState().patchBuffer(buffer.id, {
             cursor: line.index,
             column,
-            goalColumn: column,
+            goalColumn,
+          });
+          rememberWindowPoint(windowId, buffer.id, {
+            cursor: line.index,
+            column,
+            goalColumn,
           });
         }}
       />

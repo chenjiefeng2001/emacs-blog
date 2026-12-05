@@ -133,3 +133,55 @@ export function sliceVisual(text: string, startCol: number, endCol: number): str
   }
   return out;
 }
+
+/* ------------------------------------------------------------------ */
+/* Code-point columns (Emacs "character" positions)                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Number of Unicode code points in `text`. Emacs point columns count
+ * characters, not UTF-16 code units and not terminal cells: an astral
+ * emoji is one character, a CJK ideograph is one character in two cells.
+ */
+export function charCount(text: string): number {
+  return [...text].length;
+}
+
+/** The code point at `index`, or "" when out of range. */
+export function charAt(text: string, index: number): string {
+  if (index < 0) return "";
+  let current = 0;
+  for (const char of text) {
+    if (current === index) return char;
+    current += 1;
+  }
+  return "";
+}
+
+/** Visual (terminal-cell) column of code-point offset `cpIndex`. */
+export function visualColumnOf(text: string, cpIndex: number): number {
+  let column = 0;
+  let current = 0;
+  for (const char of text) {
+    if (current >= cpIndex) break;
+    column += charWidth(char);
+    current += 1;
+  }
+  return column;
+}
+
+/**
+ * Character index nearest to a visual goal column: the first character
+ * boundary at or past `goalVisual` (mirrors Emacs vertical motion aiming
+ * at the goal column, clamped to the line end).
+ */
+export function charIndexForVisualColumn(text: string, goalVisual: number): number {
+  let column = 0;
+  let index = 0;
+  for (const char of text) {
+    if (column >= goalVisual) break;
+    column += charWidth(char);
+    index += 1;
+  }
+  return index;
+}

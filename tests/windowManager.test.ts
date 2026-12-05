@@ -10,6 +10,7 @@ import {
   setLeafBuffer,
   setSplitRatio,
   splitLeaf,
+  updateViewPoint,
   updateViewState,
 } from "@/runtime/window/windowManager";
 
@@ -79,6 +80,37 @@ describe("window tree", () => {
 
     const withScroll = updateViewState(withBuffer, "w1", "buf-b", 420);
     expect(findLeaf(withScroll, "w1")?.viewStates["buf-b"]?.scrollTop).toBe(420);
+  });
+
+  it("remembers window points independently of scroll and of other windows", () => {
+    const tree = split("s1", "row", [leaf("w1"), leaf("w2")]);
+    const withScroll = updateViewState(tree, "w1", "buf-a", 120);
+    const withPoint = updateViewPoint(withScroll, "w1", "buf-a", {
+      cursor: 7,
+      column: 3,
+      goalColumn: 9,
+    });
+    // Scroll memory survives a point update and vice versa.
+    expect(findLeaf(withPoint, "w1")?.viewStates["buf-a"]?.scrollTop).toBe(120);
+    expect(findLeaf(withPoint, "w1")?.viewStates["buf-a"]?.point).toEqual({
+      cursor: 7,
+      column: 3,
+      goalColumn: 9,
+    });
+    const rescrolled = updateViewState(withPoint, "w1", "buf-a", 240);
+    expect(findLeaf(rescrolled, "w1")?.viewStates["buf-a"]?.point?.cursor).toBe(7);
+    expect(findLeaf(rescrolled, "w1")?.viewStates["buf-a"]?.scrollTop).toBe(240);
+
+    // The other window has no point for this buffer yet (independent).
+    expect(findLeaf(withPoint, "w2")?.viewStates["buf-a"]?.point).toBeUndefined();
+
+    // Partial point updates merge instead of replacing.
+    const moved = updateViewPoint(withPoint, "w1", "buf-a", { cursor: 8 });
+    expect(findLeaf(moved, "w1")?.viewStates["buf-a"]?.point).toEqual({
+      cursor: 8,
+      column: 3,
+      goalColumn: 9,
+    });
   });
 
   it("maps leaves without mutating the original tree", () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AppBuffer } from "@/shared/types";
 import { openPath } from "@/runtime/buffer/bufferManager";
-import { rerunSearch } from "@/features/searchService";
+import { rerunSearch, setSearchCursor } from "@/features/searchService";
 import {
   EmacsInteractiveList,
   type EmacsListRow,
@@ -150,6 +150,7 @@ export function SearchView({
             ? `No matches for “${data.query}”. Try M-x blog-tags.`
             : "Type a query and RET to search."
         }
+        onCursorChange={(index) => setSearchCursor(buffer.id, index)}
       />
 
       <footer className="view-footer">

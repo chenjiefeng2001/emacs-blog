@@ -1,4 +1,4 @@
-import type { AppBuffer } from "@/shared/types";
+import type { AppBuffer, WindowPoint } from "@/shared/types";
 import { DashboardView } from "@/views/DashboardView";
 import { MarkdownView } from "@/views/MarkdownView";
 import { DirectoryView } from "@/views/DirectoryView";
@@ -19,10 +19,12 @@ export function BufferContent({
   buffer,
   windowId,
   focused,
+  windowPoint,
 }: {
   buffer: AppBuffer;
   windowId: string;
   focused: boolean;
+  windowPoint?: WindowPoint;
 }) {
   switch (buffer.type) {
     case "dashboard":
@@ -31,7 +33,14 @@ export function BufferContent({
       return <EshellView buffer={buffer} focused={focused} />;
     case "markdown":
     case "org":
-      return <MarkdownView buffer={buffer} windowId={windowId} focused={focused} />;
+      return (
+        <MarkdownView
+          buffer={buffer}
+          windowId={windowId}
+          focused={focused}
+          windowPoint={windowPoint}
+        />
+      );
     case "directory":
       return <DirectoryView buffer={buffer} focused={focused} />;
     case "search":

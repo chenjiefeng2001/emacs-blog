@@ -26,6 +26,17 @@ import { recentPosts } from "@/content/selectors";
 import { openRoutePath } from "@/runtime/buffer/bufferManager";
 import { scrollEdge, scrollLines, scrollPage } from "@/runtime/window/scrolling";
 import {
+  effectivePoint,
+  getFocusedLeaf,
+  rememberWindowPoint,
+} from "@/runtime/window/windowManager";
+import {
+  charAt,
+  charCount,
+  charIndexForVisualColumn,
+  visualColumnOf,
+} from "@/utils/displayWidth";
+import {
   firstVisibleLine,
   foldedRanges,
   parseArticleSource,
@@ -69,17 +80,38 @@ function articleModel(buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>) 
   return { lines, hidden: foldedRanges(lines, buffer.folds) };
 }
 
+/**
+ * Set point (and the goal column) for an article buffer.
+ *
+ * `column` is a character (code-point) offset; `goalColumn` is a *visual*
+ * column in terminal cells, which is what vertical motion preserves in
+ * Emacs. Any non-vertical motion resets the goal to the new column.
+ * The point is written both to the buffer (so a fresh window starts
+ * there) and to the focused window's remembered window-point (so two
+ * windows showing this buffer keep independent points, as in Emacs).
+ */
 function patchArticlePoint(
   buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>,
   line: number,
   column: number,
-  goalColumn = column,
+  goalColumn?: number,
 ) {
+  const { lines } = articleModel(buffer);
+  const text = articleLineText(lines, line);
+  const goal = goalColumn ?? visualColumnOf(text, column);
   workspaceStore.getState().patchBuffer(buffer.id, {
     cursor: line,
     column,
-    goalColumn,
+    goalColumn: goal,
   });
+  const windowId = getFocusedLeaf()?.id;
+  if (windowId) {
+    rememberWindowPoint(windowId, buffer.id, {
+      cursor: line,
+      column,
+      goalColumn: goal,
+    });
+  }
 }
 
 /** Strict neighbour lookup: unlike `nextVisibleLine`, does not wrap at edges. */
@@ -111,7 +143,8 @@ function moveArticlePoint(
   direction: 1 | -1,
 ) {
   const { lines, hidden } = articleModel(buffer);
-  const from = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
+  const point = effectivePoint(getFocusedLeaf()?.id, buffer);
+  const from = Math.min(Math.max(0, point.cursor), Math.max(0, lines.length - 1));
   const next = adjacentVisibleLine(lines, hidden, from, direction);
   if (next === from) {
     workspaceStore
@@ -119,8 +152,9 @@ function moveArticlePoint(
       .pushMessage(direction > 0 ? "End of buffer" : "Beginning of buffer", "hint");
     return;
   }
-  const goal = buffer.goalColumn ?? buffer.column ?? 0;
-  patchArticlePoint(buffer, next, Math.min(goal, articleLineText(lines, next).length), goal);
+  const goalVisual = point.goalColumn;
+  const column = charIndexForVisualColumn(articleLineText(lines, next), goalVisual);
+  patchArticlePoint(buffer, next, column, goalVisual);
 }
 
 function articleEdge(buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>, end: boolean) {
@@ -129,7 +163,7 @@ function articleEdge(buffer: NonNullable<ReturnType<typeof getCurrentBuffer>>, e
   patchArticlePoint(
     buffer,
     index,
-    end ? articleLineText(lines, index).length : 0,
+    end ? charCount(articleLineText(lines, index)) : 0,
   );
 }
 
@@ -138,7 +172,7 @@ function articleHeading(
   direction: 1 | -1,
 ): boolean {
   const { lines, hidden } = articleModel(buffer);
-  const from = buffer.cursor ?? 0;
+  const from = effectivePoint(getFocusedLeaf()?.id, buffer).cursor;
   if (direction > 0) {
     const next = lines.find(
       (line) => line.kind === "heading" && line.index > from && !hidden.has(line.index),
@@ -168,7 +202,14 @@ function currentArticleState() {
   const buffer = getCurrentBuffer();
   if (!buffer || !isArticleBuffer(buffer)) return null;
   const { lines, hidden } = articleModel(buffer);
-  return { buffer, lines, hidden };
+  // Overlay the focused window's point: commands act on *this window's*
+  // point, not on the buffer-global one another window may have moved.
+  const point = effectivePoint(getFocusedLeaf()?.id, buffer);
+  return {
+    buffer: { ...buffer, cursor: point.cursor, column: point.column, goalColumn: point.goalColumn },
+    lines,
+    hidden,
+  };
 }
 
 /** Like `currentArticleState`, but explains itself when the mode is wrong. */
@@ -444,7 +485,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
 
       if (isArticleBuffer(buffer)) {
         const line = selectedArticleLine();
-        const column = buffer.column ?? 0;
+        const column = effectivePoint(getFocusedLeaf()?.id, buffer).column;
         const action = line
           ? [...line.querySelectorAll<HTMLElement>("[data-emacs-action]")].find((element) => {
               const start = Number(element.dataset.spanStart ?? -1);
@@ -714,8 +755,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       const { buffer, lines, hidden } = state;
       const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
       const text = articleLineText(lines, index);
-      const column = Math.min(Math.max(0, buffer.column ?? 0), text.length);
-      if (column < text.length) {
+      const length = charCount(text);
+      const column = Math.min(Math.max(0, buffer.column ?? 0), length);
+      if (column < length) {
         patchArticlePoint(buffer, index, column + 1);
         return;
       }
@@ -739,7 +781,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       }
       const { buffer, lines, hidden } = state;
       const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
-      const column = Math.min(Math.max(0, buffer.column ?? 0), articleLineText(lines, index).length);
+      const column = Math.min(Math.max(0, buffer.column ?? 0), charCount(articleLineText(lines, index)));
       if (column > 0) {
         patchArticlePoint(buffer, index, column - 1);
         return;
@@ -749,7 +791,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         workspaceStore.getState().pushMessage("Beginning of buffer", "hint");
         return;
       }
-      patchArticlePoint(buffer, previous, articleLineText(lines, previous).length);
+      patchArticlePoint(buffer, previous, charCount(articleLineText(lines, previous)));
     },
   });
 
@@ -789,7 +831,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       if (!state) return;
       const { buffer, lines } = state;
       const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
-      patchArticlePoint(buffer, index, articleLineText(lines, index).length);
+      patchArticlePoint(buffer, index, charCount(articleLineText(lines, index)));
     },
   });
 
@@ -801,19 +843,19 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       if (!state) return;
       const { buffer, lines, hidden } = state;
       let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
-      let column = Math.min(Math.max(0, buffer.column ?? 0), articleLineText(lines, index).length);
+      let column = Math.min(Math.max(0, buffer.column ?? 0), charCount(articleLineText(lines, index)));
       for (;;) {
         const text = articleLineText(lines, index);
         let position = column;
-        while (position < text.length && !isWordChar(text[position])) position += 1;
-        if (position < text.length) {
-          while (position < text.length && isWordChar(text[position])) position += 1;
+        while (position < charCount(text) && !isWordChar(charAt(text, position))) position += 1;
+        if (position < charCount(text)) {
+          while (position < charCount(text) && isWordChar(charAt(text, position))) position += 1;
           patchArticlePoint(buffer, index, position);
           return;
         }
         const next = adjacentVisibleLine(lines, hidden, index, 1);
         if (next === index) {
-          patchArticlePoint(buffer, index, text.length);
+          patchArticlePoint(buffer, index, charCount(text));
           workspaceStore.getState().pushMessage("End of buffer", "hint");
           return;
         }
@@ -831,20 +873,20 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       if (!state) return;
       const { buffer, lines, hidden } = state;
       let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
-      let column = Math.min(Math.max(0, buffer.column ?? 0), articleLineText(lines, index).length);
+      let column = Math.min(Math.max(0, buffer.column ?? 0), charCount(articleLineText(lines, index)));
       for (;;) {
         const text = articleLineText(lines, index);
         let position = column;
         // Leave the word under point, then skip the gap to the next word.
-        while (position < text.length && isWordChar(text[position])) position += 1;
-        while (position < text.length && !isWordChar(text[position])) position += 1;
-        if (position < text.length) {
+        while (position < charCount(text) && isWordChar(charAt(text, position))) position += 1;
+        while (position < charCount(text) && !isWordChar(charAt(text, position))) position += 1;
+        if (position < charCount(text)) {
           patchArticlePoint(buffer, index, position);
           return;
         }
         const next = adjacentVisibleLine(lines, hidden, index, 1);
         if (next === index) {
-          patchArticlePoint(buffer, index, text.length);
+          patchArticlePoint(buffer, index, charCount(text));
           workspaceStore.getState().pushMessage("End of buffer", "hint");
           return;
         }
@@ -862,13 +904,13 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       if (!state) return;
       const { buffer, lines, hidden } = state;
       let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
-      let column = Math.min(Math.max(0, buffer.column ?? 0), articleLineText(lines, index).length);
+      let column = Math.min(Math.max(0, buffer.column ?? 0), charCount(articleLineText(lines, index)));
       for (;;) {
         const text = articleLineText(lines, index);
         let position = column;
-        while (position > 0 && !isWordChar(text[position - 1])) position -= 1;
+        while (position > 0 && !isWordChar(charAt(text, position - 1))) position -= 1;
         if (position > 0) {
-          while (position > 0 && isWordChar(text[position - 1])) position -= 1;
+          while (position > 0 && isWordChar(charAt(text, position - 1))) position -= 1;
           patchArticlePoint(buffer, index, position);
           return;
         }
@@ -879,7 +921,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
           return;
         }
         index = previous;
-        column = articleLineText(lines, index).length;
+        column = charCount(articleLineText(lines, index));
       }
     },
   });
