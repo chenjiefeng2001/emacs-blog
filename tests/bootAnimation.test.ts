@@ -37,11 +37,14 @@ describe("boot animation preference", () => {
     expect(preferenceStore.getState().showBootAnimation).toBe(false);
   });
 
-  it("never shows the mask for deep links or when the preference is off", () => {
+  it("never shows the mask when the preference is off (deep links included)", () => {
     preferenceStore.getState().setShowBootAnimation(true);
-    expect(shouldShowBootMask(true)).toBe(false);
+    const whenOn = shouldShowBootMask();
     preferenceStore.getState().setShowBootAnimation(false);
-    expect(shouldShowBootMask(false)).toBe(false);
+    expect(shouldShowBootMask()).toBe(false);
+    // With the preference on, visibility depends only on reduced-motion.
+    preferenceStore.getState().setShowBootAnimation(true);
+    expect(shouldShowBootMask()).toBe(whenOn);
   });
 
   it("tracks mask visibility in the workspace store", () => {

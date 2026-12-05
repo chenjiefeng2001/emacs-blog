@@ -32,7 +32,7 @@ import {
 } from "@/stores/session";
 import { applyInitialRoute, startUrlSync } from "@/runtime/url/urlSync";
 import { applyStartupLayout } from "@/runtime/boot/startupProfiles";
-import { isDeepLink, runBootSequence, shouldShowBootMask } from "@/runtime/boot/bootSequence";
+import { isDeepLink, runBootSequence } from "@/runtime/boot/bootSequence";
 import type { BufferType } from "@/shared/types";
 import type { SessionSnapshot } from "@/stores/session";
 
@@ -232,11 +232,6 @@ async function doBootstrap(): Promise<void> {
     await runBootSequence({ loadMs, deepLink });
 
     state.setBooted(true);
-    // Raise the terminal boot mask before the first ready frame so the
-    // workspace never flashes through unmasked.
-    if (shouldShowBootMask(deepLink)) {
-      state.setBootMaskActive(true);
-    }
     state.setStatus("ready");
     announceStartup();
     startPersistence();

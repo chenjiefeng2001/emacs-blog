@@ -37,12 +37,12 @@ function plural(count: number, singular: string, pluralForm = `${singular}s`): s
 }
 
 /**
- * Whether the terminal boot mask should play: preference on, not a deep
- * link (those open their buffer immediately), and no reduced-motion
- * request from the OS.
+ * Whether the terminal boot mask should play: preference on and no
+ * reduced-motion request from the OS. It plays on every fresh page load
+ * (deep links included — the boot log says so) and is skippable with the
+ * first keypress, so it never traps the user.
  */
-export function shouldShowBootMask(deepLink = isDeepLink()): boolean {
-  if (deepLink) return false;
+export function shouldShowBootMask(): boolean {
   if (!preferenceStore.getState().showBootAnimation) return false;
   if (
     typeof window !== "undefined" &&

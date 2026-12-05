@@ -1,58 +1,87 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useWorkspace } from "@/stores/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePreferences, useWorkspace } from "@/stores/hooks";
 import { workspaceStore } from "@/stores/workspaceStore";
-import { buildBootLines, isDeepLink } from "@/runtime/boot/bootSequence";
+import { buildBootLines, isDeepLink, shouldShowBootMask } from "@/runtime/boot/bootSequence";
 
-/** Milliseconds between revealed boot lines. */
-const LINE_INTERVAL_MS = 160;
+/** The shell command being "typed" when the mask rises. */
+const HEADER = "$ emacs -nw";
+/** Milliseconds per typed header character. */
+const TYPE_INTERVAL_MS = 28;
+/** Milliseconds between boot-log lines. */
+const LINE_INTERVAL_MS = 170;
 /** Pause on the finished log before the mask lifts. */
-const FINISH_PAUSE_MS = 450;
+const FINISH_PAUSE_MS = 500;
 
 /**
- * Terminal startup mask: replays the boot log line by line under a
- * full-frame cover, like `emacs -nw` starting in a TTY. Any keypress
- * (intercepted in useGlobalKeymap) or click dismisses it immediately.
- * Controlled by the `showBootAnimation` preference (SPC t a).
+ * Terminal startup mask. It rises on the first frame (covering the
+ * loading screen), types `$ emacs -nw`, waits for content with a
+ * "Loading content…" line, then replays the real boot log line by line
+ * and lifts. Any keypress (intercepted in useGlobalKeymap) or click
+ * dismisses it immediately. Controlled by the `showBootAnimation`
+ * preference (SPC t a); plays once per page load.
  */
 export function BootMask() {
   const active = useWorkspace((state) => state.bootMaskActive);
+  const status = useWorkspace((state) => state.status);
+  const hydrated = usePreferences((state) => state.hydrated);
+  const claimed = useRef(false);
   const finish = useCallback(() => {
     workspaceStore.getState().setBootMaskActive(false);
   }, []);
 
-  const lines = useMemo<string[]>(
-    () => (active ? ["$ emacs -nw", ...buildBootLines(isDeepLink())] : []),
-    [active],
+  // Claim the mask as soon as preferences are hydrated (bootstrap does
+  // that synchronously before fetching content, so the mask still rises
+  // over the loading screen rather than after it).
+  useEffect(() => {
+    if (claimed.current || !hydrated) return;
+    claimed.current = true;
+    if (shouldShowBootMask()) {
+      workspaceStore.getState().setBootMaskActive(true);
+    }
+  }, [hydrated]);
+
+  const ready = status === "ready";
+  const bootLines = useMemo<string[]>(
+    () => (ready ? buildBootLines(isDeepLink()) : []),
+    [ready],
   );
-  const [revealed, setRevealed] = useState(0);
+  const totalSteps = HEADER.length + bootLines.length;
+  const [steps, setSteps] = useState(0);
 
   useEffect(() => {
-    if (!active) {
-      setRevealed(0);
+    if (active) setSteps(0);
+  }, [active]);
+
+  useEffect(() => {
+    if (!active) return;
+    if (status === "error") {
+      finish();
       return;
     }
-    setRevealed(0);
-    const id = window.setInterval(() => {
-      setRevealed((count) => {
-        if (count >= lines.length) {
-          window.clearInterval(id);
-          return count;
-        }
-        return count + 1;
-      });
-    }, LINE_INTERVAL_MS);
-    return () => window.clearInterval(id);
-  }, [active, lines.length]);
-
-  useEffect(() => {
-    if (!active || lines.length === 0 || revealed < lines.length) return;
-    const id = window.setTimeout(finish, FINISH_PAUSE_MS);
+    if (steps >= totalSteps) {
+      if (!ready) return;
+      const id = window.setTimeout(finish, FINISH_PAUSE_MS);
+      return () => window.clearTimeout(id);
+    }
+    const delay = steps < HEADER.length ? TYPE_INTERVAL_MS : LINE_INTERVAL_MS;
+    const id = window.setTimeout(() => setSteps((count) => count + 1), delay);
     return () => window.clearTimeout(id);
-  }, [active, revealed, lines.length, finish]);
+  }, [active, status, steps, totalSteps, ready, finish]);
 
   if (!active) return null;
 
-  const done = revealed >= lines.length;
+  const typedHeader = HEADER.slice(0, Math.min(steps, HEADER.length));
+  const revealedLines = Math.max(
+    0,
+    Math.min(bootLines.length, steps - HEADER.length),
+  );
+  const typingHeader = steps < HEADER.length;
+  const cursorAfter: "header" | "loading" | number =
+    typingHeader || revealedLines === 0
+      ? "header"
+      : !ready
+        ? "loading"
+        : revealedLines - 1;
 
   return (
     <div
@@ -62,16 +91,25 @@ export function BootMask() {
       onPointerDown={finish}
     >
       <div className="boot-mask-body">
-        {lines.map((line, index) => (
-          <div
-            key={`${index}-${line}`}
-            className={`boot-line ${index < revealed ? "is-revealed" : ""} ${
-              index === 0 ? "is-command" : ""
-            }`}
-          >
+        <div className="boot-line is-revealed is-command">
+          {typedHeader}
+          {cursorAfter === "header" ? (
+            <span className="boot-cursor" aria-hidden="true" />
+          ) : null}
+        </div>
+        {!ready &&
+          (steps >= HEADER.length ? (
+            <div className="boot-line is-revealed">
+              Loading content…
+              {cursorAfter === "loading" ? (
+                <span className="boot-cursor" aria-hidden="true" />
+              ) : null}
+            </div>
+          ) : null)}
+        {bootLines.slice(0, revealedLines).map((line, index) => (
+          <div key={`${index}-${line}`} className="boot-line is-revealed">
             {line}
-            {index === revealed - 1 && !done ? <span className="boot-cursor" aria-hidden="true" /> : null}
-            {done && index === lines.length - 1 ? (
+            {cursorAfter === index ? (
               <span className="boot-cursor" aria-hidden="true" />
             ) : null}
           </div>
