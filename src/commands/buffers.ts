@@ -4,13 +4,16 @@ import { preferenceStore } from "@/stores/preferenceStore";
 import {
   ensureBufferList,
   ensureFileBuffer,
+  ensurePathBuffer,
   getCurrentBuffer,
   killBuffer,
   listBuffers,
   openPath,
+  recordVisit,
   showBuffer,
   switchToBuffer,
 } from "@/runtime/buffer/bufferManager";
+import { getVirtualFilesystem } from "@/runtime/filesystem/filesystem";
 import { openRandomPost } from "@/features/postService";
 import { openRecentFiles } from "@/features/listingService";
 import { splitActiveWindow } from "@/runtime/window/windowManager";
@@ -40,7 +43,11 @@ export function registerBufferCommands(registry: CommandRegistry): void {
     description: "Switch the current window to another buffer",
     args: [{ name: "buffer", prompt: "Switch to buffer: ", kind: "buffer" }],
     run(args) {
-      if (args[0]) switchToBuffer(args[0], true);
+      if (!args[0]) {
+        workspaceStore.getState().pushMessage("No buffer chosen", "hint");
+        return;
+      }
+      switchToBuffer(args[0], true);
     },
   });
 
@@ -49,6 +56,10 @@ export function registerBufferCommands(registry: CommandRegistry): void {
     description: "Kill a buffer (the current buffer is offered first)",
     args: [{ name: "buffer", prompt: "Kill buffer: ", kind: "buffer" }],
     run(args) {
+      if (!args[0]) {
+        workspaceStore.getState().pushMessage("No buffer chosen", "hint");
+        return;
+      }
       killBuffer(args[0]);
     },
   });
@@ -58,7 +69,11 @@ export function registerBufferCommands(registry: CommandRegistry): void {
     description: "Kill the current buffer",
     run() {
       const buffer = getCurrentBuffer();
-      if (buffer) killBuffer(buffer.id);
+      if (!buffer) {
+        workspaceStore.getState().pushMessage("No buffer at point", "hint");
+        return;
+      }
+      killBuffer(buffer.id);
     },
   });
 
@@ -102,9 +117,35 @@ export function registerBufferCommands(registry: CommandRegistry): void {
     args: [{ name: "path", prompt: "Open file in new window: ", kind: "file" }],
     run(args) {
       const path = args[0];
-      if (!path) return;
+      if (!path) {
+        workspaceStore.getState().pushMessage("No file chosen", "hint");
+        return;
+      }
+      // Validate before splitting: a failed open must not leave a stray
+      // half-empty window behind.
+      const node = getVirtualFilesystem().getNode(path);
+      if (!node) {
+        workspaceStore.getState().pushMessage(`File not found: ${path}`, "error");
+        return;
+      }
+      const messagesBefore = workspaceStore.getState().messages.length;
+      const id = ensurePathBuffer(node.path);
+      if (!id) {
+        // ensure* already explained document failures (e.g. no published
+        // article); only add our own message when it stayed silent.
+        if (workspaceStore.getState().messages.length === messagesBefore) {
+          workspaceStore
+            .getState()
+            .pushMessage(`Unsupported file type: ${node.path}`, "error");
+        }
+        return;
+      }
       splitActiveWindow("row");
-      openPath(path);
+      showBuffer(id);
+      const buffer = workspaceStore.getState().buffers[id];
+      if (buffer && (buffer.type === "markdown" || buffer.type === "org")) {
+        recordVisit(buffer);
+      }
     },
   });
 }

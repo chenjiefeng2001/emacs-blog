@@ -182,6 +182,10 @@ so refresh and direct links work on GitHub Pages.
 `Option`/`Alt`. The keymap reads `event.code` for Meta combinations, which fixes
 macOS Option+letter dead keys. IME composition is ignored.
 
+Unbound keys and commands invoked in the wrong buffer always explain
+themselves in the echo area (`<key> is undefined`, `Not in Dired`, …); nothing
+fails silently.
+
 ### Spacemacs leader
 
 `SPC` is the leader, exactly as in Spacemacs. While a prefix is pending, a
@@ -196,6 +200,8 @@ click an entry or type the key. `SPC m` exposes buffer-local commands.
 | `SPC s s` / `SPC s g` | Search garden / by tag |
 | `SPC w s` / `SPC w v` | Split below / right |
 | `SPC t t` / `SPC t m` | Toggle theme / menu bar |
+| `SPC t l` | Toggle line truncation (`toggle-truncate-lines`) |
+| `SPC t n` | Toggle line numbers (`display-line-numbers-mode`) |
 | `SPC h h` / `SPC h k` | Help / describe key |
 | `SPC g g` / `SPC g t` | Graph / TODO list |
 | `SPC q s` / `SPC q q` | Save session / save and exit |

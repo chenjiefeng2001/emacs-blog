@@ -19,12 +19,25 @@ function currentDirectory() {
   return buffer?.directory ? buffer : null;
 }
 
+/** Dired commands invoked outside Dired must say so, not silently no-op. */
+function requireDirectory() {
+  const buffer = currentDirectory();
+  if (!buffer?.directory) {
+    workspaceStore.getState().pushMessage("Not in Dired", "hint");
+    return null;
+  }
+  return buffer;
+}
+
+
 async function copyText(text: string, success: string) {
   try {
     await navigator.clipboard.writeText(text);
     workspaceStore.getState().pushMessage(success, "success");
   } catch {
-    workspaceStore.getState().pushMessage(`Clipboard unavailable: ${text}`, "info");
+    workspaceStore
+      .getState()
+      .pushMessage(`Clipboard unavailable; copy manually: ${text}`, "error");
   }
 }
 
@@ -33,7 +46,7 @@ export function registerDiredCommands(registry: CommandRegistry): void {
     name: "cycle-directory-sort",
     description: "Cycle directory sorting: name → date → size",
     run() {
-      const buffer = currentDirectory();
+      const buffer = requireDirectory();
       if (!buffer?.directory) return;
       const sort = nextDirectorySort(buffer.directory.sort);
       patchDirectory(buffer.id, { sort, cursor: 0 });
@@ -45,7 +58,7 @@ export function registerDiredCommands(registry: CommandRegistry): void {
     name: "toggle-directory-hidden",
     description: "Show or hide dotfiles in Dired",
     run() {
-      const buffer = currentDirectory();
+      const buffer = requireDirectory();
       if (!buffer?.directory) return;
       const showHidden = !buffer.directory.showHidden;
       patchDirectory(buffer.id, { showHidden, cursor: 0 });
@@ -59,10 +72,13 @@ export function registerDiredCommands(registry: CommandRegistry): void {
     name: "mark-entry",
     description: "Mark or unmark the selected directory entry",
     run() {
-      const buffer = currentDirectory();
+      const buffer = requireDirectory();
       if (!buffer?.directory) return;
       const entry = selectedDirectoryEntry(buffer.directory);
-      if (!entry) return;
+      if (!entry) {
+        workspaceStore.getState().pushMessage("No entry at point", "hint");
+        return;
+      }
       const marks = buffer.directory.marks.includes(entry.path)
         ? buffer.directory.marks.filter((mark) => mark !== entry.path)
         : [...buffer.directory.marks, entry.path];
@@ -80,7 +96,7 @@ export function registerDiredCommands(registry: CommandRegistry): void {
     name: "unmark-all",
     description: "Unmark every directory entry",
     run() {
-      const buffer = currentDirectory();
+      const buffer = requireDirectory();
       if (!buffer?.directory) return;
       patchDirectory(buffer.id, { marks: [] });
       workspaceStore.getState().pushMessage("All marks cleared", "info");
@@ -91,10 +107,14 @@ export function registerDiredCommands(registry: CommandRegistry): void {
     name: "copy-path",
     description: "Copy the selected path",
     run() {
-      const buffer = currentDirectory();
+      const buffer = requireDirectory();
       if (!buffer?.directory) return;
       const entry = selectedDirectoryEntry(buffer.directory);
-      if (entry) void copyText(entry.path, `Copied ${entry.path}`);
+      if (!entry) {
+        workspaceStore.getState().pushMessage("No entry at point", "hint");
+        return;
+      }
+      void copyText(entry.path, `Copied ${entry.path}`);
     },
   });
 
@@ -102,7 +122,7 @@ export function registerDiredCommands(registry: CommandRegistry): void {
     name: "dired-copy-marked",
     description: "Copy all marked paths, one per line",
     run() {
-      const buffer = currentDirectory();
+      const buffer = requireDirectory();
       if (!buffer?.directory) return;
       if (buffer.directory.marks.length === 0) {
         workspaceStore.getState().pushMessage("No marked entries", "hint");
@@ -119,21 +139,28 @@ export function registerDiredCommands(registry: CommandRegistry): void {
     name: "dired-open-marked",
     description: "Open all marked entries as buffers",
     run() {
-      const buffer = currentDirectory();
+      const buffer = requireDirectory();
       if (!buffer?.directory) return;
       if (buffer.directory.marks.length === 0) {
         workspaceStore.getState().pushMessage("No marked entries", "hint");
         return;
       }
       let opened = 0;
+      const failed: string[] = [];
       for (const path of buffer.directory.marks) {
         if (ensurePathBuffer(path)) opened += 1;
+        else failed.push(path);
       }
       const listId = ensureBufferList();
       showBuffer(listId);
       workspaceStore
         .getState()
-        .pushMessage(`Opened ${opened} marked entry/entries as buffers`, "success");
+        .pushMessage(
+          failed.length > 0
+            ? `Opened ${opened} buffer(s); could not open: ${failed.join(", ")}`
+            : `Opened ${opened} marked entry/entries as buffers`,
+          failed.length > 0 ? "error" : "success",
+        );
     },
   });
 
@@ -141,10 +168,13 @@ export function registerDiredCommands(registry: CommandRegistry): void {
     name: "dired-open-other-window",
     description: "Open the selected entry in a new window",
     run() {
-      const buffer = currentDirectory();
+      const buffer = requireDirectory();
       if (!buffer?.directory) return;
       const entry = selectedDirectoryEntry(buffer.directory);
-      if (!entry) return;
+      if (!entry) {
+        workspaceStore.getState().pushMessage("No entry at point", "hint");
+        return;
+      }
       splitActiveWindow("row");
       openPath(entry.path);
     },

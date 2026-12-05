@@ -52,9 +52,9 @@ export function registerWindowCommands(registry: CommandRegistry): void {
     name: "focus-window",
     description: "Focus a window by moving between windows",
     run() {
-      otherWindow();
-      const state = workspaceStore.getState();
-      state.pushMessage("Focused the next window", "info");
+      if (otherWindow()) {
+        workspaceStore.getState().pushMessage("Focused the next window", "info");
+      }
     },
   });
 }

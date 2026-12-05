@@ -43,6 +43,9 @@ export async function ensureSourceForBuffer(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     workspaceStore.getState().patchBuffer(bufferId, { loading: false, error: message });
+    workspaceStore
+      .getState()
+      .pushMessage(`Cannot read ${buffer.path}: ${message}`, "error");
     return null;
   }
 }

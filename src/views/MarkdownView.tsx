@@ -98,11 +98,15 @@ export function MarkdownView({
 
   useEffect(() => {
     if (buffer.post || buffer.loading || buffer.error) return;
+    // ensurePostForBuffer already records buffer.error and echoes the
+    // failure; the catch only keeps the rejection from going unhandled.
     void ensurePostForBuffer(buffer.id).catch(() => undefined);
   }, [buffer.id, buffer.post, buffer.loading, buffer.error]);
 
   useEffect(() => {
     if (buffer.source || !buffer.path) return;
+    // Same contract as above: ensureSourceForBuffer reports the failure
+    // (echo + buffer.error, rendered below) and resolves null.
     void ensureSourceForBuffer(buffer.id, buffer.post).catch(() => undefined);
   }, [buffer.id, buffer.path, buffer.post, buffer.source]);
 
@@ -277,6 +281,8 @@ export function MarkdownView({
         ariaLabel={`${buffer.name} (${format === "org" ? "Org" : "Markdown"})`}
         className="source-buffer"
         highlightLine={false}
+        lineNumbers={buffer.displayLineNumbers ?? false}
+        truncateLines={buffer.truncateLines ?? false}
         onPointChange={(index, column) => {
           const line = visible[index];
           if (!line) return;

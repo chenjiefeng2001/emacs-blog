@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { installCommands } from "@/commands";
 import {
   applyKeymapOverrides,
   bindingForCommand,
@@ -54,5 +55,24 @@ describe("customizable keymap", () => {
     const sequences = globalBindings().map((binding) => binding.sequence);
     expect(new Set(sequences).size).toBe(sequences.length);
     expect(buildKeyTrie(globalBindings()).children.size).toBeGreaterThan(0);
+  });
+
+  it("drops bindings to unknown commands once the registry is installed", () => {
+    installCommands();
+    applyKeymapOverrides({ "M-z": "definitely-not-a-command" });
+    expect(globalBindings().some((binding) => binding.sequence === "M-z")).toBe(false);
+    expect(lookupTrie(combinedTrieForMode("dashboard"), ["M-z"])).toBeNull();
+  });
+
+  it("drops rebinding a default sequence to an unknown command and restores the default", () => {
+    installCommands();
+    applyKeymapOverrides({ "C-x b": "definitely-not-a-command" });
+    expect(bindingForCommand("switch-to-buffer")).toBe("C-x b");
+  });
+
+  it("ignores empty key sequences instead of binding the trie root", () => {
+    applyKeymapOverrides({ "": "list-todos" } as Record<string, string | null>);
+    expect(globalBindings().some((binding) => binding.sequence === "")).toBe(false);
+    expect(buildKeyTrie(globalBindings()).binding).toBeUndefined();
   });
 });

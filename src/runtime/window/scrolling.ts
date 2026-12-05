@@ -13,28 +13,34 @@ function lineHeight(container: HTMLElement): number {
   return fontSize * 1.7;
 }
 
-export function scrollLines(direction: 1 | -1, windowId?: string): void {
+/** Scroll by lines; false when the focused window has no scroll container. */
+export function scrollLines(direction: 1 | -1, windowId?: string): boolean {
   const container = scrollContainer(windowId);
-  if (!container) return;
+  if (!container) return false;
   container.scrollBy({ top: direction * lineHeight(container) * 2, behavior: "smooth" });
+  return true;
 }
 
-export function scrollPage(direction: 1 | -1, windowId?: string): void {
+/** Scroll by page; false when the focused window has no scroll container. */
+export function scrollPage(direction: 1 | -1, windowId?: string): boolean {
   const container = scrollContainer(windowId);
-  if (!container) return;
+  if (!container) return false;
   container.scrollBy({
     top: direction * container.clientHeight * 0.88,
     behavior: "smooth",
   });
+  return true;
 }
 
-export function scrollEdge(edge: "top" | "bottom", windowId?: string): void {
+/** Scroll to an edge; false when the focused window has no scroll container. */
+export function scrollEdge(edge: "top" | "bottom", windowId?: string): boolean {
   const container = scrollContainer(windowId);
-  if (!container) return;
+  if (!container) return false;
   container.scrollTo({
     top: edge === "top" ? 0 : container.scrollHeight,
     behavior: "smooth",
   });
+  return true;
 }
 
 export function scrollToHeading(direction: 1 | -1, windowId?: string): boolean {

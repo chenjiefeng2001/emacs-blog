@@ -57,6 +57,8 @@ export interface CreateBufferInput {
   cursor?: number;
   column?: number;
   goalColumn?: number;
+  displayLineNumbers?: boolean;
+  truncateLines?: boolean;
   draft?: boolean;
 }
 
@@ -103,6 +105,8 @@ export function ensureBuffer(input: CreateBufferInput): string {
     cursor: input.cursor,
     column: input.column,
     goalColumn: input.goalColumn,
+    displayLineNumbers: input.displayLineNumbers,
+    truncateLines: input.truncateLines,
     draft: input.draft,
   };
   state.upsertBuffer(buffer);
@@ -477,7 +481,14 @@ export function patchTodoBuffer(bufferId: string, patch: { filter?: string; curs
 export function killBuffer(bufferId?: string): void {
   const state = workspaceStore.getState();
   const target = bufferId ? state.buffers[bufferId] : getCurrentBuffer();
-  if (!target) return;
+  if (bufferId && !target) {
+    state.pushMessage(`No such buffer: ${bufferId}`, "error");
+    return;
+  }
+  if (!target) {
+    state.pushMessage("No buffer at point", "hint");
+    return;
+  }
 
   const remaining = Object.values(state.buffers)
     .filter((buffer) => buffer.id !== target.id)

@@ -41,6 +41,8 @@ export const defaultKeymap: KeyBinding[] = [
   { sequence: "C-p", command: "scroll-line-up", description: "Previous line" },
   { sequence: "C-v", command: "scroll-page-down", description: "Next page" },
   { sequence: "M-v", command: "scroll-page-up", description: "Previous page" },
+  { sequence: "PGDN", command: "scroll-page-down", description: "Next page" },
+  { sequence: "PGUP", command: "scroll-page-up", description: "Previous page" },
   { sequence: "M-<", command: "scroll-to-top", description: "Beginning of buffer" },
   { sequence: "M->", command: "scroll-to-bottom", description: "End of buffer" },
   { sequence: "M-s", command: "search-blog", description: "Search the garden" },
@@ -93,6 +95,8 @@ export const defaultKeymap: KeyBinding[] = [
   { sequence: "SPC t m", command: "toggle-menu-bar", description: "Toggle menu bar" },
   { sequence: "SPC t s", command: "toggle-restore-session", description: "Toggle session restore" },
   { sequence: "SPC t f", command: "toggle-frame-mode", description: "Toggle frame mode" },
+  { sequence: "SPC t l", command: "toggle-truncate-lines", description: "Toggle truncate lines" },
+  { sequence: "SPC t n", command: "toggle-line-numbers", description: "Toggle line numbers" },
 
   // Help
   { sequence: "SPC h h", command: "help-command", description: "Help" },

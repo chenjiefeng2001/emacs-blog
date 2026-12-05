@@ -57,6 +57,8 @@ export interface BufferSnapshot {
   cursor?: number;
   column?: number;
   goalColumn?: number;
+  displayLineNumbers?: boolean;
+  truncateLines?: boolean;
   scratchText?: string;
   listing?: ListingData;
   search?: SearchData;
@@ -119,6 +121,8 @@ const bufferSchema = z.object({
   cursor: z.number().optional(),
   column: z.number().optional(),
   goalColumn: z.number().optional(),
+  displayLineNumbers: z.boolean().optional(),
+  truncateLines: z.boolean().optional(),
   scratchText: z.string().optional(),
   listing: z.unknown().optional(),
   search: z.unknown().optional(),
@@ -234,8 +238,8 @@ export function hydratePreferencesFromStorage(): void {
       preferenceStore.getState().hydrate(parsePreferenceSnapshot(JSON.parse(legacy)));
       return;
     }
-  } catch {
-    // corrupted storage: fall through to defaults
+  } catch (error) {
+    console.warn("Could not read legacy preferences; using defaults", error);
   }
   preferenceStore.getState().hydrate({});
 }
@@ -301,6 +305,8 @@ function serializeBuffers(): BufferSnapshot[] {
       cursor: buffer.cursor,
       column: buffer.column,
       goalColumn: buffer.goalColumn,
+      displayLineNumbers: buffer.displayLineNumbers,
+      truncateLines: buffer.truncateLines,
       scratchText: buffer.scratchText,
       listing: buffer.listing,
       search: buffer.search,
@@ -374,12 +380,15 @@ export function saveSession(announce = false): void {
   }
 }
 
-export function clearStoredSession(): void {
+/** Clear persisted state. Returns false (and warns) when storage refuses. */
+export function clearStoredSession(): boolean {
   try {
     window.localStorage.removeItem(SESSION_KEY);
     window.localStorage.removeItem(PREFERENCES_KEY);
-  } catch {
-    // ignore
+    return true;
+  } catch (error) {
+    console.warn("Could not clear the stored session", error);
+    return false;
   }
 }
 

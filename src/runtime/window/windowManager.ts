@@ -164,7 +164,10 @@ export function getFocusedLeaf(): LeafWindow | null {
 export function splitActiveWindow(orientation: "row" | "column") {
   const state = workspaceStore.getState();
   const focused = findLeaf(state.windows, state.focusedWindowId);
-  if (!focused) return;
+  if (!focused) {
+    state.pushMessage("No focused window to split", "error");
+    return;
+  }
   const newLeaf: LeafWindow = {
     kind: "leaf",
     id: nextWindowId(),
@@ -212,11 +215,19 @@ export function deleteOtherWindows() {
   state.pushMessage("Deleted other windows", "success");
 }
 
-export function otherWindow() {
+export function otherWindow(): boolean {
   const state = workspaceStore.getState();
+  if (listLeaves(state.windows).length < 2) {
+    state.pushMessage("Only one window", "hint");
+    return false;
+  }
   const next = nextLeaf(state.windows, state.focusedWindowId);
-  if (!next) return;
+  if (!next) {
+    state.pushMessage("No other window", "hint");
+    return false;
+  }
   state.setFocusedWindow(next.id);
+  return true;
 }
 
 export function focusWindow(id: string) {

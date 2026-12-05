@@ -122,7 +122,10 @@ export function toggleEshellSplit(): void {
       return;
     }
     const windows = deleteLeaf(state.windows, existing.id);
-    if (!windows) return;
+    if (!windows) {
+      state.pushMessage("Could not close the *eshell* window", "error");
+      return;
+    }
     state.setWindows(windows);
     const nextFocus =
       findLeaf(windows, state.focusedWindowId)?.id ?? listLeaves(windows)[0]?.id ?? "win-1";

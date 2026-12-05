@@ -68,4 +68,31 @@ describe("keymap layering", () => {
     // Dashboard mode binds j to forward-item, so the buffer layer handles it.
     expect(result).toBe("handled");
   });
+
+  it("bells on unbound modifier keys instead of swallowing them", () => {
+    const result = dispatchKey({ key: "z", ctrlKey: true, target: document.body });
+    expect(result).toBe("handled");
+    const texts = workspaceStore.getState().messages.map((entry) => entry.text);
+    expect(texts).toContain("C-z is undefined");
+  });
+
+  it("reports an undefined continuation after a prefix, even in a text input", () => {
+    const input = textInput();
+    expect(dispatchKey({ key: "x", ctrlKey: true, target: input })).toBe("handled");
+    expect(workspaceStore.getState().prefixKeys).toEqual(["C-x"]);
+    // z is not under C-x; the key must be consumed and reported, not typed.
+    const result = dispatchKey({ key: "z", target: input });
+    expect(result).toBe("handled");
+    expect(workspaceStore.getState().prefixKeys).toEqual([]);
+    const texts = workspaceStore.getState().messages.map((entry) => entry.text);
+    expect(texts).toContain("C-x z is undefined");
+  });
+
+  it("leaves TAB alone outside text buffers (focus traversal)", () => {
+    expect(dispatchKey({ key: "Tab", target: document.body })).toBe("ignored");
+  });
+
+  it("leaves bare function keys to the browser when unbound", () => {
+    expect(dispatchKey({ key: "F5", target: document.body })).toBe("ignored");
+  });
 });

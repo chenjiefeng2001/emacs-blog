@@ -163,6 +163,12 @@ export function buildKeyTrie(bindings: KeyBinding[]): KeyTrieNode {
   const root: KeyTrieNode = { children: new Map() };
   for (const binding of bindings) {
     const tokens = parseKeySequence(binding.sequence);
+    // An empty sequence would otherwise attach the binding to the root and
+    // silently shadow every other lookup. Refuse it loudly.
+    if (tokens.length === 0) {
+      console.warn(`Ignoring key binding with empty sequence: ${binding.command}`);
+      continue;
+    }
     let node = root;
     for (const token of tokens) {
       let child = node.children.get(token);
@@ -204,11 +210,37 @@ const modeTrieCache = new Map<string, KeyTrieNode>();
  */
 export function applyKeymapOverrides(overrides: Record<string, string | null>): void {
   const normalized = new Map<string, string | null>();
+  const problems: string[] = [];
   for (const [sequence, command] of Object.entries(overrides)) {
-    try {
-      normalized.set(parseKeySequence(sequence).join(" "), command);
-    } catch {
-      // Ignore malformed persisted sequences; they cannot be dispatched anyway.
+    const tokens = parseKeySequence(sequence);
+    if (tokens.length === 0) {
+      problems.push(`ignored empty key sequence (was bound to ${command ?? "nothing"})`);
+      continue;
+    }
+    normalized.set(tokens.join(" "), command);
+  }
+
+  // Once commands are installed, a binding to an unknown command is a dead
+  // key that would only fail at press time. Drop it now and say so, instead
+  // of building a trie entry that looks bound in the editor but does
+  // nothing. (Before installation the registry is empty; keep the override
+  // and let the editor/application layer validate it later.)
+  const registryReady = commandRegistry.list(true).length > 0;
+  if (registryReady) {
+    for (const [sequence, command] of [...normalized.entries()]) {
+      if (command !== null && !commandRegistry.get(command)) {
+        problems.push(`ignored ${sequence} → ${command}: unknown command`);
+        normalized.delete(sequence);
+      }
+    }
+  }
+
+  if (problems.length > 0) {
+    for (const problem of problems) {
+      console.warn(`Keymap: ${problem}`);
+      workspaceStore
+        .getState()
+        .pushMessage(`Keymap: ${problem}`, "error");
     }
   }
 
@@ -323,12 +355,13 @@ export function dispatchKey(event: KeyEventLike): DispatchResult {
 
   if (!node) {
     if (pending.length > 0) {
+      // A pending prefix followed by an unbound key is an error in Emacs,
+      // even when the key arrived in a text field (eshell C-x z). Report it
+      // and consume the key; never drop the prefix silently and let the
+      // character leak into the field as if nothing happened.
       state.setPrefixKeys([]);
-      if (!fromTextInput) {
-        state.pushMessage(`${sequence.join(" ")} is undefined`, "error");
-        return "handled";
-      }
-      return "ignored";
+      state.pushMessage(`${sequence.join(" ")} is undefined`, "error");
+      return "handled";
     }
     // Every Emacs buffer implicitly binds self-insert-command to printable
     // keys. Our text buffers are read-only, so typing must report that instead
@@ -336,6 +369,18 @@ export function dispatchKey(event: KeyEventLike): DispatchResult {
     const isPlainChar = token === "SPC" || (token.length === 1 && !/^[CM]-/.test(token));
     if (!fromTextInput && isPlainChar) {
       void commandRegistry.invoke("self-insert-command", getCommandContext(), [token]);
+      return "handled";
+    }
+    // Unbound modified/special keys (C-z, M-z, HOME in a mode that does not
+    // bind it) must not be swallowed: Emacs bells with "<key> is undefined".
+    // Two deliberate exceptions keep the browser usable: TAB (focus
+    // traversal) and bare function keys (F5 refresh, F12 devtools) stay
+    // with the browser when no mode binds them. Modified function keys
+    // such as C-F5 still bell.
+    const isModified = /^[CM]-/.test(token);
+    const isBareFunctionKey = /^F\d+$/.test(token);
+    if (!fromTextInput && token !== "TAB" && (!isBareFunctionKey || isModified)) {
+      state.pushMessage(`${token} is undefined`, "error");
       return "handled";
     }
     return "ignored";
@@ -352,7 +397,11 @@ export function dispatchKey(event: KeyEventLike): DispatchResult {
     return "handled";
   }
 
-  return "ignored";
+  // A trie node with neither children nor a binding cannot be produced by
+  // buildKeyTrie; if one ever appears, say so instead of ignoring the key.
+  state.setPrefixKeys([]);
+  state.pushMessage(`${sequence.join(" ")} is undefined`, "error");
+  return "handled";
 }
 
 export function currentModeName(): string {
@@ -370,7 +419,14 @@ export function activatePrefixToken(token: string): void {
   const sequence =
     prefix.length === 1 && prefix[0] === ESCAPE_KEY ? [`M-${token}`] : [...prefix, token];
   const node = lookupTrie(combinedTrieForMode(activeMode()), sequence);
-  if (!node) return;
+  if (!node) {
+    // Stale panel (mode changed under it, binding unbound): clear the
+    // pending prefix and report, rather than leaving the user wondering
+    // why the click did nothing.
+    state.setPrefixKeys([]);
+    state.pushMessage(`${sequence.join(" ")} is undefined`, "error");
+    return;
+  }
   if (node.children.size > 0) {
     state.setPrefixKeys(sequence);
     return;
@@ -378,7 +434,10 @@ export function activatePrefixToken(token: string): void {
   if (node.binding) {
     state.setPrefixKeys([]);
     void commandRegistry.invoke(node.binding.command, getCommandContext());
+    return;
   }
+  state.setPrefixKeys([]);
+  state.pushMessage(`${sequence.join(" ")} is undefined`, "error");
 }
 
 export function prefixSuggestions(): KeySuggestion[] {

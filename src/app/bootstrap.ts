@@ -59,6 +59,8 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
               cursor: descriptor.cursor,
               column: descriptor.column,
               goalColumn: descriptor.goalColumn,
+              displayLineNumbers: descriptor.displayLineNumbers,
+              truncateLines: descriptor.truncateLines,
             });
           }
         }
@@ -71,6 +73,8 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
               cursor: descriptor.cursor,
               column: descriptor.column,
               goalColumn: descriptor.goalColumn,
+              displayLineNumbers: descriptor.displayLineNumbers,
+              truncateLines: descriptor.truncateLines,
             });
           }
         }
@@ -108,6 +112,8 @@ function restoreWorkspace(snapshot: SessionSnapshot): boolean {
           cursor: descriptor.cursor,
           column: descriptor.column,
           goalColumn: descriptor.goalColumn,
+          displayLineNumbers: descriptor.displayLineNumbers,
+          truncateLines: descriptor.truncateLines,
           scratchText: descriptor.scratchText,
           listing: descriptor.listing,
           search: descriptor.search,
@@ -200,6 +206,9 @@ async function doBootstrap(): Promise<void> {
   try {
     const data = await loadBootstrapData();
     const loadMs = performance.now() - bootStart;
+    for (const warning of data.warnings) {
+      state.pushMessage(`Content warning: ${warning}`, "error");
+    }
     state.setContent(data.filesystem, data.posts, data.build, data.todos, data.graph);
     setVirtualFilesystem(new VirtualFilesystem(data.filesystem));
 

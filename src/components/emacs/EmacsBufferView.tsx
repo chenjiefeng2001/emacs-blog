@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { workspaceStore } from "@/stores/workspaceStore";
 
@@ -89,6 +89,8 @@ export function EmacsBufferView({
   ariaLabel,
   className,
   highlightLine = true,
+  lineNumbers = false,
+  truncateLines = false,
   onPointChange,
 }: {
   lines: EmacsBufferLine[];
@@ -101,12 +103,17 @@ export function EmacsBufferView({
   className?: string;
   /** `hl-line-mode`: paint the selected row across the window. */
   highlightLine?: boolean;
+  /** `display-line-numbers-mode`: a right-aligned line-number gutter. */
+  lineNumbers?: boolean;
+  /** `toggle-truncate-lines`: clip long lines instead of soft-wrapping. */
+  truncateLines?: boolean;
   onPointChange?: (index: number, column: number) => void;
 }) {
   const viewRef = useRef<HTMLDivElement>(null);
   const lastEchoLine = useRef<number | null>(null);
   const safePoint = Math.min(Math.max(0, point), Math.max(0, lines.length - 1));
   const selected = lines[safePoint];
+  const gutterWidth = `${Math.max(1, ...lines.map((line) => String(line.lineNumber + 1).length)) + 1}ch`;
 
   useEffect(() => {
     viewRef.current
@@ -130,7 +137,10 @@ export function EmacsBufferView({
 
   return (
     <div
-      className={`emacs-buffer-view ${className ?? ""}`}
+      className={`emacs-buffer-view ${lineNumbers ? "has-line-numbers" : ""} ${
+        truncateLines ? "is-truncated" : ""
+      } ${className ?? ""}`}
+      style={{ "--emacs-gutter-width": gutterWidth } as CSSProperties}
       ref={viewRef}
       aria-label={ariaLabel}
       role="region"
@@ -248,6 +258,14 @@ export function EmacsBufferView({
               if (line.echoHint) workspaceStore.getState().echoTemporary(line.echoHint, "hint");
             }}
           >
+            {lineNumbers && (
+              <span
+                className={`emacs-line-number ${isPoint ? "is-point" : ""}`}
+                aria-hidden="true"
+              >
+                {line.lineNumber + 1}
+              </span>
+            )}
             <span className="emacs-buffer-text">
               {children.length === 0 ? "\u00a0" : children}
             </span>

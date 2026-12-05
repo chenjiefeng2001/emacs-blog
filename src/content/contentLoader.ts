@@ -23,6 +23,8 @@ export interface BootstrapData {
   build: BuildInfo | null;
   todos: TodoItem[];
   graph: GraphData | null;
+  /** Non-fatal load failures (optional datasets); surfaced in *Messages*. */
+  warnings: string[];
 }
 
 export interface CodeFileData {
@@ -61,14 +63,29 @@ async function fetchJson<T>(url: string): Promise<T> {
 export function loadBootstrapData(): Promise<BootstrapData> {
   if (!bootstrapPromise) {
     bootstrapPromise = (async () => {
+      const warnings: string[] = [];
+      // Optional datasets degrade instead of failing the boot, but the
+      // degradation is recorded and reported — never silently swallowed.
+      const optional = async <T>(name: string, fallback: T, load: () => Promise<T>): Promise<T> => {
+        try {
+          return await load();
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          console.warn(`Optional content dataset ${name} unavailable`, error);
+          warnings.push(`${name} unavailable (${message}); continuing without it`);
+          return fallback;
+        }
+      };
       const [filesystem, posts, build, todos, graph] = await Promise.all([
         fetchJson<FileNode>(generatedUrl("filesystem.json")),
         fetchJson<PostMeta[]>(generatedUrl("posts.json")),
-        fetchJson<BuildInfo>(generatedUrl("build.json")).catch(() => null),
-        fetchJson<TodoItem[]>(generatedUrl("todos.json")).catch(() => []),
-        fetchJson<GraphData>(generatedUrl("graph.json")).catch(() => null),
+        optional("build.json", null, () => fetchJson<BuildInfo>(generatedUrl("build.json"))),
+        optional("todos.json", [] as TodoItem[], () =>
+          fetchJson<TodoItem[]>(generatedUrl("todos.json")),
+        ),
+        optional("graph.json", null, () => fetchJson<GraphData>(generatedUrl("graph.json"))),
       ]);
-      return { filesystem, posts, build, todos, graph };
+      return { filesystem, posts, build, todos, graph, warnings };
     })().catch((error) => {
       bootstrapPromise = null;
       throw error;
@@ -180,6 +197,8 @@ function fallbackSearch(posts: PostMeta[], query: string): SearchHit[] {
   return scored.map(({ post, score }) => postToHit(post, score));
 }
 
+let searchIndexWarned = false;
+
 export async function searchPosts(query: string): Promise<SearchHit[]> {
   const parsed = parseSearchQuery(query);
   const posts = workspaceStore
@@ -196,6 +215,7 @@ export async function searchPosts(query: string): Promise<SearchHit[]> {
 
   try {
     const index = await getSearchIndex();
+    searchIndexWarned = false;
     const results = index.search(parsed.text, {
       fuzzy: 0.2,
       prefix: true,
@@ -209,6 +229,15 @@ export async function searchPosts(query: string): Promise<SearchHit[]> {
       .slice(0, 50);
   } catch (error) {
     console.warn("Search index unavailable, falling back to metadata scan", error);
+    if (!searchIndexWarned) {
+      searchIndexWarned = true;
+      workspaceStore
+        .getState()
+        .pushMessage(
+          "Search index unavailable — falling back to a metadata scan (results may be less relevant)",
+          "hint",
+        );
+    }
     return fallbackSearch(posts, parsed.text).slice(0, 50);
   }
 }

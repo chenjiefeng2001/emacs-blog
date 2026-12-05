@@ -68,6 +68,21 @@ export function registerKeymapCommands(registry: CommandRegistry): void {
           .pushMessage(`${sequence} is a prefix of other bindings and cannot run a command`, "error");
         return;
       }
+      // The mirror image: binding a longer sequence under an existing leaf
+      // (e.g. C-x C-f x) would make the leaf unreachable, because dispatch
+      // always descends into a node that has children. Refuse it too.
+      const extendsLeaf = globalBindings().some(
+        (binding) => binding.sequence !== sequence && sequence.startsWith(`${binding.sequence} `),
+      );
+      if (extendsLeaf) {
+        workspaceStore
+          .getState()
+          .pushMessage(
+            `${sequence} extends an existing binding and would shadow it; unbind that key first`,
+            "error",
+          );
+        return;
+      }
       preferenceStore.getState().setKeyOverride(sequence, command);
       applyCurrentOverrides();
       workspaceStore
@@ -138,6 +153,12 @@ export function registerKeymapCommands(registry: CommandRegistry): void {
     args: [{ name: "command", prompt: "Command: ", kind: "command" }],
     run(args) {
       const command = args[0] ?? "";
+      if (!registry.get(command)) {
+        workspaceStore
+          .getState()
+          .pushMessage(`Unknown command: ${command}`, "error");
+        return;
+      }
       const key = bindingForCommand(command);
       workspaceStore
         .getState()

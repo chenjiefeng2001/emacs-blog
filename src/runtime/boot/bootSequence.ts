@@ -26,7 +26,8 @@ function directoryCount(node: FileNode | null): number {
 export function isDeepLink(): boolean {
   try {
     return currentRoute().path !== "/";
-  } catch {
+  } catch (error) {
+    console.warn("Could not parse the current URL; treating it as the root route", error);
     return false;
   }
 }

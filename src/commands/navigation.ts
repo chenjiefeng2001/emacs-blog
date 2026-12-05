@@ -38,10 +38,23 @@ function moveCursor(
   current: number,
   apply: (next: number) => void,
 ) {
-  if (limit <= 0) return;
+  void bufferId;
+  if (limit <= 0) {
+    workspaceStore.getState().pushMessage("No items to move through", "hint");
+    return;
+  }
   const next = (current + delta + limit) % limit;
   apply(next);
-  void bufferId;
+}
+
+function noBuffer() {
+  workspaceStore.getState().pushMessage("No buffer at point", "hint");
+}
+
+function noMovableItems(bufferName: string) {
+  workspaceStore
+    .getState()
+    .pushMessage(`No movable items in ${bufferName}`, "hint");
 }
 
 function isArticleBuffer(buffer: ReturnType<typeof getCurrentBuffer>): boolean {
@@ -158,6 +171,17 @@ function currentArticleState() {
   return { buffer, lines, hidden };
 }
 
+/** Like `currentArticleState`, but explains itself when the mode is wrong. */
+function articleStateOrWarn() {
+  const state = currentArticleState();
+  if (!state) {
+    workspaceStore
+      .getState()
+      .pushMessage("This command needs a text buffer", "hint");
+  }
+  return state;
+}
+
 function moveArticlePointFromCommand(direction: 1 | -1) {
   const buffer = getCurrentBuffer();
   if (!buffer || !isArticleBuffer(buffer)) {
@@ -173,7 +197,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Move to the next item in the current listing",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer) return;
+      if (!buffer) {
+        noBuffer();
+        return;
+      }
       if (isArticleBuffer(buffer)) {
         moveArticlePoint(buffer, 1);
         return;
@@ -186,6 +213,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         return;
       }
       if (buffer.search) {
+        if (buffer.search.hits.length === 0) {
+          workspaceStore.getState().pushMessage("No search results to move through", "hint");
+          return;
+        }
         setSearchCursor(
           buffer.id,
           (buffer.search.cursor + 1) % Math.max(1, buffer.search.hits.length),
@@ -227,7 +258,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         moveCursor(buffer.id, 1, limit, buffer.cursor ?? 0, (cursor) =>
           workspaceStore.getState().patchBuffer(buffer.id, { cursor }),
         );
+        return;
       }
+      noMovableItems(buffer.name);
     },
   });
 
@@ -236,7 +269,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Move to the previous item in the current listing",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer) return;
+      if (!buffer) {
+        noBuffer();
+        return;
+      }
       if (isArticleBuffer(buffer)) {
         moveArticlePoint(buffer, -1);
         return;
@@ -249,6 +285,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         return;
       }
       if (buffer.search) {
+        if (buffer.search.hits.length === 0) {
+          workspaceStore.getState().pushMessage("No search results to move through", "hint");
+          return;
+        }
         const count = Math.max(1, buffer.search.hits.length);
         setSearchCursor(buffer.id, (buffer.search.cursor - 1 + count) % count);
         return;
@@ -288,7 +328,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         moveCursor(buffer.id, -1, limit, buffer.cursor ?? 0, (cursor) =>
           workspaceStore.getState().patchBuffer(buffer.id, { cursor }),
         );
+        return;
       }
+      noMovableItems(buffer.name);
     },
   });
 
@@ -297,7 +339,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Move to the first item in the current listing",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer) return;
+      if (!buffer) {
+        noBuffer();
+        return;
+      }
       if (isArticleBuffer(buffer)) {
         articleEdge(buffer, false);
         return;
@@ -324,7 +369,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       }
       if (buffer.type === "keymap" || buffer.type === "dashboard") {
         workspaceStore.getState().patchBuffer(buffer.id, { cursor: 0 });
+        return;
       }
+      noMovableItems(buffer.name);
     },
   });
 
@@ -333,7 +380,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Move to the last item in the current listing",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer) return;
+      if (!buffer) {
+        noBuffer();
+        return;
+      }
       if (isArticleBuffer(buffer)) {
         articleEdge(buffer, true);
         return;
@@ -375,7 +425,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         workspaceStore.getState().patchBuffer(buffer.id, {
           cursor: Math.max(0, posts.length - 1),
         });
+        return;
       }
+      noMovableItems(buffer.name);
     },
   });
 
@@ -384,7 +436,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Open the item at point",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer) return;
+      if (!buffer) {
+        noBuffer();
+        return;
+      }
       const listing = buffer.listing;
 
       if (isArticleBuffer(buffer)) {
@@ -407,7 +462,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
 
       if (buffer.directory) {
         const entry = selectedDirectoryEntry(buffer.directory);
-        if (!entry) return;
+        if (!entry) {
+          workspaceStore.getState().pushMessage("No file at point", "hint");
+          return;
+        }
         openPath(entry.path);
         return;
       }
@@ -420,19 +478,30 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       }
 
       if (listing) {
-        activateListingItem(listing.items[listing.cursor]);
+        if (!activateListingItem(listing.items[listing.cursor])) {
+          workspaceStore.getState().pushMessage("Nothing to open at point", "hint");
+        }
         return;
       }
 
       if (buffer.graph) {
         const node = selectedGraphNode(buffer.graph);
-        if (node) openRoutePath(node.route);
+        if (node) {
+          if (!openRoutePath(node.route)) {
+            workspaceStore
+              .getState()
+              .pushMessage(`Cannot open route: ${node.route}`, "error");
+          }
+        } else {
+          workspaceStore.getState().pushMessage("No node at point", "hint");
+        }
         return;
       }
 
       if (buffer.todo) {
         const todo = selectedTodo(buffer);
         if (todo) openTodo(todo);
+        else workspaceStore.getState().pushMessage("No task at point", "hint");
         return;
       }
 
@@ -444,7 +513,13 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
       if (buffer.type === "dashboard") {
         const post = recentPosts(workspaceStore.getState().posts)[buffer.cursor ?? 0];
         if (post) openPath(post.path);
+        else workspaceStore.getState().pushMessage("No article at point", "hint");
+        return;
       }
+
+      workspaceStore
+        .getState()
+        .pushMessage(`Nothing to open in ${buffer.name}`, "hint");
     },
   });
 
@@ -458,7 +533,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         return;
       }
       const item = buffer.listing.items[buffer.listing.cursor];
-      if (item?.action?.type !== "buffer") return;
+      if (item?.action?.type !== "buffer") {
+        workspaceStore.getState().pushMessage("No buffer at point", "hint");
+        return;
+      }
       const id = item.action.value;
       const marks = buffer.listing.marks ?? [];
       const next = marks.includes(id) ? marks : [...marks, id];
@@ -472,11 +550,18 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Remove the mark from the buffer at point",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer?.listing || buffer.type !== "buffer-list") return;
+      if (!buffer?.listing || buffer.type !== "buffer-list") {
+        workspaceStore.getState().pushMessage("Not in a buffer list", "hint");
+        return;
+      }
       const item = buffer.listing.items[buffer.listing.cursor];
-      if (item?.action?.type !== "buffer") return;
+      if (item?.action?.type !== "buffer") {
+        workspaceStore.getState().pushMessage("No buffer at point", "hint");
+        return;
+      }
       const marks = (buffer.listing.marks ?? []).filter((id) => id !== item.action!.value);
       patchListing(buffer.id, { marks });
+      workspaceStore.getState().pushMessage(`Unmarked ${item.label}`, "info");
     },
   });
 
@@ -506,7 +591,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Go to the parent directory",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer?.directory) return;
+      if (!buffer?.directory) {
+        workspaceStore.getState().pushMessage("Not in Dired", "hint");
+        return;
+      }
       const path = buffer.directory.path;
       if (path === "/") {
         workspaceStore.getState().pushMessage("Already at the content root", "hint");
@@ -522,7 +610,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Refresh the current directory listing",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer?.directory) return;
+      if (!buffer?.directory) {
+        workspaceStore.getState().pushMessage("Not in Dired", "hint");
+        return;
+      }
       refreshDirectoryBuffer(buffer.id);
       workspaceStore.getState().pushMessage(`Refreshed ${buffer.directory.path}`, "success");
     },
@@ -533,7 +624,10 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     description: "Filter the current directory listing",
     async run() {
       const buffer = getCurrentBuffer();
-      if (!buffer?.directory) return;
+      if (!buffer?.directory) {
+        workspaceStore.getState().pushMessage("Not in Dired", "hint");
+        return;
+      }
       const filter = await completingRead({
         prompt: "Filter: ",
         candidates: [],
@@ -552,7 +646,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "scroll-line-down",
     description: "Scroll down one line",
     run() {
-      scrollLines(1);
+      if (!scrollLines(1)) {
+        workspaceStore.getState().pushMessage("No scrollable buffer at point", "hint");
+      }
     },
   });
 
@@ -560,7 +656,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "scroll-line-up",
     description: "Scroll up one line",
     run() {
-      scrollLines(-1);
+      if (!scrollLines(-1)) {
+        workspaceStore.getState().pushMessage("No scrollable buffer at point", "hint");
+      }
     },
   });
 
@@ -568,7 +666,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "scroll-page-down",
     description: "Scroll down one page",
     run() {
-      scrollPage(1);
+      if (!scrollPage(1)) {
+        workspaceStore.getState().pushMessage("No scrollable buffer at point", "hint");
+      }
     },
   });
 
@@ -576,7 +676,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "scroll-page-up",
     description: "Scroll up one page",
     run() {
-      scrollPage(-1);
+      if (!scrollPage(-1)) {
+        workspaceStore.getState().pushMessage("No scrollable buffer at point", "hint");
+      }
     },
   });
 
@@ -584,7 +686,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "scroll-to-top",
     description: "Go to the beginning of the buffer",
     run() {
-      scrollEdge("top");
+      if (!scrollEdge("top")) {
+        workspaceStore.getState().pushMessage("No scrollable buffer at point", "hint");
+      }
     },
   });
 
@@ -592,7 +696,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "scroll-to-bottom",
     description: "Go to the end of the buffer",
     run() {
-      scrollEdge("bottom");
+      if (!scrollEdge("bottom")) {
+        workspaceStore.getState().pushMessage("No scrollable buffer at point", "hint");
+      }
     },
   });
 
@@ -667,7 +773,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "move-beginning-of-line",
     description: "Move point to the beginning of the line",
     run() {
-      const state = currentArticleState();
+      const state = articleStateOrWarn();
       if (!state) return;
       const { buffer, lines } = state;
       const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
@@ -679,7 +785,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "move-end-of-line",
     description: "Move point to the end of the line",
     run() {
-      const state = currentArticleState();
+      const state = articleStateOrWarn();
       if (!state) return;
       const { buffer, lines } = state;
       const index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
@@ -691,7 +797,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "forward-word",
     description: "Move point forward one word",
     run() {
-      const state = currentArticleState();
+      const state = articleStateOrWarn();
       if (!state) return;
       const { buffer, lines, hidden } = state;
       let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
@@ -721,7 +827,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "forward-word-start",
     description: "Move point to the start of the next word (evil w)",
     run() {
-      const state = currentArticleState();
+      const state = articleStateOrWarn();
       if (!state) return;
       const { buffer, lines, hidden } = state;
       let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
@@ -752,7 +858,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "backward-word",
     description: "Move point backward one word",
     run() {
-      const state = currentArticleState();
+      const state = articleStateOrWarn();
       if (!state) return;
       const { buffer, lines, hidden } = state;
       let index = Math.min(Math.max(0, buffer.cursor ?? 0), Math.max(0, lines.length - 1));
@@ -782,7 +888,7 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "beginning-of-buffer",
     description: "Move point to the beginning of the buffer",
     run() {
-      const state = currentArticleState();
+      const state = articleStateOrWarn();
       if (!state) return;
       articleEdge(state.buffer, false);
     },
@@ -792,9 +898,49 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
     name: "end-of-buffer",
     description: "Move point to the end of the buffer",
     run() {
-      const state = currentArticleState();
+      const state = articleStateOrWarn();
       if (!state) return;
       articleEdge(state.buffer, true);
+    },
+  });
+
+  registry.register({
+    name: "toggle-line-numbers",
+    description: "Toggle display-line-numbers-mode in the current buffer",
+    run() {
+      const buffer = getCurrentBuffer();
+      if (!buffer) {
+        noBuffer();
+        return;
+      }
+      const next = !(buffer.displayLineNumbers ?? false);
+      workspaceStore.getState().patchBuffer(buffer.id, { displayLineNumbers: next });
+      workspaceStore
+        .getState()
+        .pushMessage(
+          `Line numbers ${next ? "on" : "off"} in ${buffer.name}`,
+          "info",
+        );
+    },
+  });
+
+  registry.register({
+    name: "toggle-truncate-lines",
+    description: "Toggle truncate-lines in the current buffer (clip long lines instead of wrapping)",
+    run() {
+      const buffer = getCurrentBuffer();
+      if (!buffer) {
+        noBuffer();
+        return;
+      }
+      const next = !(buffer.truncateLines ?? false);
+      workspaceStore.getState().patchBuffer(buffer.id, { truncateLines: next });
+      workspaceStore
+        .getState()
+        .pushMessage(
+          `Truncate lines ${next ? "on" : "off"} in ${buffer.name} (SPC t l)`,
+          "info",
+        );
     },
   });
 
@@ -832,7 +978,9 @@ export function registerNavigationCommands(registry: CommandRegistry): void {
         workspaceStore.getState().pushMessage("This command needs a Markdown or Org buffer", "hint");
         return;
       }
-      articleHeading(buffer, -1);
+      if (!articleHeading(buffer, -1)) {
+        workspaceStore.getState().pushMessage("No previous heading", "hint");
+      }
     },
   });
 }

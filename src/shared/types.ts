@@ -286,6 +286,10 @@ export interface AppBuffer {
   column?: number;
   /** Goal column kept across vertical motion, as in Emacs. */
   goalColumn?: number;
+  /** `display-line-numbers-mode` for this buffer. */
+  displayLineNumbers?: boolean;
+  /** `toggle-truncate-lines` for this buffer (default off = soft wrap). */
+  truncateLines?: boolean;
   /** Transient read-only flag for drafts in dev. */
   draft?: boolean;
 }

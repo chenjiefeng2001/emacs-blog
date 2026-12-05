@@ -45,7 +45,13 @@ export function registerMarkdownCommands(registry: CommandRegistry): void {
     description: "Copy a shareable link to the current article",
     async run() {
       const buffer = currentMarkdown();
-      if (!buffer?.route) return;
+      if (!buffer) return;
+      if (!buffer.route) {
+        workspaceStore
+          .getState()
+          .pushMessage("This article has no shareable route", "error");
+        return;
+      }
       const url = absoluteUrlFor(buffer.route);
       try {
         await copyText(url);
@@ -53,7 +59,7 @@ export function registerMarkdownCommands(registry: CommandRegistry): void {
       } catch {
         workspaceStore
           .getState()
-          .pushMessage(`Shareable link: ${url}`, "info");
+          .pushMessage(`Clipboard unavailable; copy manually: ${url}`, "error");
       }
     },
   });

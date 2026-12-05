@@ -61,7 +61,10 @@ export function registerBookmarkCommands(registry: CommandRegistry): void {
     description: "Jump to a bookmark",
     args: [{ name: "bookmark", prompt: "Bookmark: ", kind: "bookmark" }],
     run(args) {
-      if (!args[0]) return;
+      if (!args[0]) {
+        workspaceStore.getState().pushMessage("No bookmark chosen", "hint");
+        return;
+      }
       const exists = preferenceStore.getState().bookmarks.some((bookmark) => bookmark.path === args[0]);
       if (!exists) {
         workspaceStore.getState().pushMessage("Bookmark no longer exists", "hint");

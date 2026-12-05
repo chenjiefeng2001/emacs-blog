@@ -53,7 +53,10 @@ export function registerGraphCommands(registry: CommandRegistry): void {
         return;
       }
       const node = selectedGraphNode(buffer.graph);
-      if (!node) return;
+      if (!node) {
+        workspaceStore.getState().pushMessage("No node at point", "hint");
+        return;
+      }
       workspaceStore.getState().patchBuffer(buffer.id, {
         graph: { ...buffer.graph, focusRoute: node.route, cursor: 0 },
       });

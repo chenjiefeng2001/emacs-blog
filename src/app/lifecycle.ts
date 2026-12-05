@@ -16,7 +16,7 @@ import { applyKeymapOverrides } from "@/runtime/keymap/keymapManager";
  * reset-session; intentionally does not reload the page.
  */
 export function resetWorkspace(): void {
-  clearStoredSession();
+  const cleared = clearStoredSession();
   preferenceStore.getState().reset();
   applyKeymapOverrides({});
   workspaceStore.getState().resetRuntime();
@@ -24,9 +24,18 @@ export function resetWorkspace(): void {
   const dashboard = ensureDashboard();
   ensureMessages();
   setSingleWindow(dashboard);
-  workspaceStore
-    .getState()
-    .pushMessage("Workspace reset. Theme and preferences are back to defaults.", "success");
+  if (cleared) {
+    workspaceStore
+      .getState()
+      .pushMessage("Workspace reset. Theme and preferences are back to defaults.", "success");
+  } else {
+    workspaceStore
+      .getState()
+      .pushMessage(
+        "Workspace reset in memory, but the stored session could not be cleared (localStorage unavailable).",
+        "error",
+      );
+  }
 }
 
 export function reloadFromStorage(): void {

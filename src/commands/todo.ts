@@ -44,7 +44,10 @@ export function registerTodoCommands(registry: CommandRegistry): void {
     description: "Cycle the TODO state filter",
     run() {
       const buffer = getCurrentBuffer();
-      if (!buffer?.todo) return;
+      if (!buffer?.todo) {
+        workspaceStore.getState().pushMessage("Not in the TODO list", "hint");
+        return;
+      }
       const next = cycleTodoFilter(buffer.todo.filter);
       patchTodoBuffer(buffer.id, { filter: next, cursor: 0 });
       workspaceStore.getState().pushMessage(`TODO filter: ${next}`, "info");
@@ -57,11 +60,21 @@ export function registerTodoCommands(registry: CommandRegistry): void {
     args: [{ name: "state", prompt: `Filter (${TODO_FILTERS.join("/")}): `, kind: "text" }],
     run(args) {
       const buffer = getCurrentBuffer();
-      if (!buffer?.todo) return;
-      const requested = args[0] ?? "all";
-      const filter = TODO_FILTERS.includes(requested as (typeof TODO_FILTERS)[number])
-        ? requested
-        : "all";
+      if (!buffer?.todo) {
+        workspaceStore.getState().pushMessage("Not in the TODO list", "hint");
+        return;
+      }
+      const requested = (args[0] ?? "all").trim().toUpperCase();
+      if (!TODO_FILTERS.includes(requested as (typeof TODO_FILTERS)[number])) {
+        workspaceStore
+          .getState()
+          .pushMessage(
+            `Unknown TODO filter: ${args[0] ?? ""} (expected ${TODO_FILTERS.join(", ")})`,
+            "error",
+          );
+        return;
+      }
+      const filter = requested;
       patchTodoBuffer(buffer.id, { filter, cursor: 0 });
       workspaceStore.getState().pushMessage(`TODO filter: ${filter}`, "info");
     },
