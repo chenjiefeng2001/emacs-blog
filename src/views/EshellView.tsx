@@ -9,12 +9,24 @@ import { BlockCursorInput, type BlockCursorHandle } from "@/components/BlockCurs
 import { clearEshell, shellPrompt, submitEshellInput } from "@/runtime/shell/eshell";
 import { shellCompletion } from "@/runtime/shell/shellCommands";
 
-function activate(action: ShellAction | undefined) {
+async function activate(action: ShellAction | undefined) {
   if (!action) return;
-  if (action.kind === "path") openPath(action.value);
-  else if (action.kind === "route") openRoutePath(action.value);
-  else if (action.kind === "buffer") showBuffer(action.value);
-  else if (action.kind === "command") runCommand(action.value, action.args ?? []);
+  if (action.kind === "path") {
+    openPath(action.value);
+  } else if (action.kind === "route") {
+    const opened = await openRoutePath(action.value);
+    if (!opened) {
+      workspaceStore.getState().pushMessage(`No route: ${action.value}`, "error");
+    }
+  } else if (action.kind === "buffer") {
+    if (!workspaceStore.getState().buffers[action.value]) {
+      workspaceStore.getState().pushMessage(`No buffer: ${action.value}`, "error");
+      return;
+    }
+    showBuffer(action.value);
+  } else if (action.kind === "command") {
+    runCommand(action.value, action.args ?? []);
+  }
 }
 
 export function EshellView({ buffer, focused }: { buffer: AppBuffer; focused: boolean }) {
@@ -228,12 +240,12 @@ export function EshellView({ buffer, focused }: { buffer: AppBuffer; focused: bo
                   tabIndex={0}
                   onClick={(event) => {
                     event.preventDefault();
-                    activate(segment.action);
+                    void activate(segment.action);
                   }}
                   onKeyDown={(event) => {
                     if (event.key !== "Enter" && event.key !== " ") return;
                     event.preventDefault();
-                    activate(segment.action);
+                    void activate(segment.action);
                   }}
                 >
                   {content}

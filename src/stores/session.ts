@@ -191,9 +191,16 @@ function sanitizeWindow(value: unknown, depth = 0): WindowNode | null {
   return null;
 }
 
-function parsePreferenceSnapshot(value: unknown): PreferenceSnapshot {
+function parsePreferenceSnapshot(value: unknown, report = true): PreferenceSnapshot {
   const parsed = preferenceSchema.safeParse(value ?? {});
-  if (!parsed.success) return {};
+  if (!parsed.success) {
+    if (report) {
+      workspaceStore
+        .getState()
+        .pushMessage("Saved preferences were invalid; using defaults.", "hint");
+    }
+    return {};
+  }
   const prefs = parsed.data as PreferenceSnapshot;
   if (prefs.readingPositions) {
     prefs.readingPositions = Object.fromEntries(
@@ -205,12 +212,31 @@ function parsePreferenceSnapshot(value: unknown): PreferenceSnapshot {
   return prefs;
 }
 
-export function loadSessionSnapshot(): SessionSnapshot | null {
+export interface LoadSessionOptions {
+  /** Report unreadable stored data in *Messages* (default true). */
+  report?: boolean;
+}
+
+/** True when the last loadSessionSnapshot() call rejected stored data. */
+let sessionLoadFailed = false;
+
+export function loadSessionSnapshot(options: LoadSessionOptions = {}): SessionSnapshot | null {
+  const report = options.report ?? true;
+  sessionLoadFailed = false;
   try {
     const raw = window.localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (typeof parsed.version === "number" && parsed.version > SCHEMA_VERSION + 1) {
+      sessionLoadFailed = true;
+      if (report) {
+        workspaceStore
+          .getState()
+          .pushMessage(
+            "Saved session was written by a newer version; starting fresh.",
+            "hint",
+          );
+      }
       return null;
     }
 
@@ -228,13 +254,23 @@ export function loadSessionSnapshot(): SessionSnapshot | null {
 
     return {
       savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : Date.now(),
-      prefs: parsePreferenceSnapshot(parsed.prefs),
+      prefs: parsePreferenceSnapshot(parsed.prefs, report),
       buffers,
       windows,
       focusedWindowId,
     };
   } catch (error) {
     console.warn("Could not read saved session", error);
+    sessionLoadFailed = true;
+    if (report) {
+      const message = error instanceof Error ? error.message : String(error);
+      workspaceStore
+        .getState()
+        .pushMessage(
+          `Saved session could not be read (${message}); starting fresh.`,
+          "error",
+        );
+    }
     return null;
   }
 }
@@ -245,6 +281,11 @@ export function hydratePreferencesFromStorage(): void {
     preferenceStore.getState().hydrate(snapshot.prefs);
     return;
   }
+  if (sessionLoadFailed) {
+    // loadSessionSnapshot already explained why the saved state was dropped.
+    preferenceStore.getState().hydrate({});
+    return;
+  }
   try {
     const legacy = window.localStorage.getItem(PREFERENCES_KEY);
     if (legacy) {
@@ -253,6 +294,13 @@ export function hydratePreferencesFromStorage(): void {
     }
   } catch (error) {
     console.warn("Could not read legacy preferences; using defaults", error);
+    const message = error instanceof Error ? error.message : String(error);
+    workspaceStore
+      .getState()
+      .pushMessage(
+        `Saved preferences could not be read (${message}); using defaults.`,
+        "error",
+      );
   }
   preferenceStore.getState().hydrate({});
 }

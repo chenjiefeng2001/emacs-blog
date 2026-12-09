@@ -271,6 +271,12 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     name: "browser-back",
     description: "Go back in browser history",
     run() {
+      if (window.history.length <= 1) {
+        workspaceStore
+          .getState()
+          .pushMessage("No browser history to go back to", "hint");
+        return;
+      }
       window.history.back();
     },
   });

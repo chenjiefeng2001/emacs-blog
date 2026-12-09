@@ -42,7 +42,10 @@ export function shellData(bufferId: string): ShellBufferData {
 export async function submitEshellInput(bufferId: string, raw: string): Promise<void> {
   const state = workspaceStore.getState();
   const buffer = state.buffers[bufferId];
-  if (!buffer) return;
+  if (!buffer) {
+    state.pushMessage(`eshell: no such buffer: ${bufferId}`, "error");
+    return;
+  }
 
   const input = raw.trim();
   const current = shellData(bufferId);
@@ -51,7 +54,22 @@ export async function submitEshellInput(bufferId: string, raw: string): Promise<
 
   if (input) preferenceStore.getState().pushShellHistory(input);
 
-  const outcome = await executePipeline(stages, current.cwd);
+  let outcome: { lines: ShellOutputLine[]; stdout: string[]; cwd: string; clear?: boolean };
+  try {
+    outcome = await executePipeline(stages, current.cwd);
+  } catch (error) {
+    // A pipeline stage may throw unexpectedly (a broken reader, a command
+    // implementation bug). Never leave the line unanswered: log the failure
+    // in the transcript and in *Messages*.
+    const message = error instanceof Error ? error.message : String(error);
+    workspaceStore.getState().pushMessage(`eshell: ${message}`, "error");
+    outcome = {
+      lines: [shellText(`eshell: ${message}`, "error")],
+      stdout: [],
+      cwd: current.cwd,
+    };
+  }
+
   let transcript = trim([
     ...current.transcript,
     commandLine,

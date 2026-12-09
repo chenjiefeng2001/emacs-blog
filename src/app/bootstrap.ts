@@ -212,7 +212,8 @@ async function doBootstrap(): Promise<void> {
     state.setContent(data.filesystem, data.posts, data.build, data.todos, data.graph);
     setVirtualFilesystem(new VirtualFilesystem(data.filesystem));
 
-    const snapshot = loadSessionSnapshot();
+    // hydratePreferencesFromStorage already reported any unreadable data.
+    const snapshot = loadSessionSnapshot({ report: false });
     const restored =
       snapshot && preferenceStore.getState().restoreSession
         ? restoreWorkspace(snapshot)

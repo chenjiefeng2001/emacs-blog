@@ -179,29 +179,41 @@ export function MarkdownView({
     if (raw.startsWith("#")) {
       const id = decodeURIComponent(raw.slice(1));
       const post = buffer.post;
-      const heading = post?.headings.find(
+      if (!post) {
+        workspaceStore
+          .getState()
+          .pushMessage(`Cannot resolve ${raw}: the article is not loaded yet`, "error");
+        return;
+      }
+      const heading = post.headings.find(
         (entry) =>
           entry.id === id ||
           entry.text.toLowerCase().replace(/[^a-z0-9]+/g, "-") === id.toLowerCase(),
       );
-      if (heading) {
-        const line = parsed.find(
-          (entry) => entry.headingText?.trim() === heading.text.trim(),
-        );
-        if (line) {
-          workspaceStore.getState().patchBuffer(buffer.id, {
-            cursor: line.index,
-            column: 0,
-            goalColumn: 0,
-            folds: (folds ?? []).filter((key) => !key.startsWith("h:") || !hidden.has(line.index)),
-          });
-          rememberWindowPoint(windowId, buffer.id, {
-            cursor: line.index,
-            column: 0,
-            goalColumn: 0,
-          });
-        }
+      if (!heading) {
+        workspaceStore.getState().pushMessage(`No heading matches ${raw}`, "error");
+        return;
       }
+      const line = parsed.find(
+        (entry) => entry.headingText?.trim() === heading.text.trim(),
+      );
+      if (!line) {
+        workspaceStore
+          .getState()
+          .pushMessage(`No line for heading "${heading.text}"`, "error");
+        return;
+      }
+      workspaceStore.getState().patchBuffer(buffer.id, {
+        cursor: line.index,
+        column: 0,
+        goalColumn: 0,
+        folds: (folds ?? []).filter((key) => !key.startsWith("h:") || !hidden.has(line.index)),
+      });
+      rememberWindowPoint(windowId, buffer.id, {
+        cursor: line.index,
+        column: 0,
+        goalColumn: 0,
+      });
       return;
     }
 

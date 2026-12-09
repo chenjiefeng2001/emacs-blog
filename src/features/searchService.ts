@@ -97,7 +97,14 @@ export async function runSearch(query: string, kind: SearchKind = "fulltext"): P
 export async function rerunSearch(bufferId: string, query: string): Promise<void> {
   const state = workspaceStore.getState();
   const buffer = state.buffers[bufferId];
-  if (!buffer?.search) return;
+  if (!buffer) {
+    state.pushMessage("Search buffer no longer exists", "error");
+    return;
+  }
+  if (!buffer.search) {
+    state.pushMessage(`Not a search buffer: ${buffer.name}`, "hint");
+    return;
+  }
   const trimmed = query.trim();
   const parsed = parseSearchQuery(trimmed);
   const shouldSearch = Boolean(parsed.text || hasFilters(parsed.filters));
@@ -105,6 +112,10 @@ export async function rerunSearch(bufferId: string, query: string): Promise<void
   patchSearch(bufferId, { query: trimmed, cursor: 0 });
   if (!shouldSearch) {
     state.patchBuffer(bufferId, { loading: false });
+    state.pushMessage(
+      "Search: type a query or filter (tag:, category:, type:org, is:todo)",
+      "hint",
+    );
     return;
   }
 

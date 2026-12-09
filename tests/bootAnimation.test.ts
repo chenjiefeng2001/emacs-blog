@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { preferenceStore } from "@/stores/preferenceStore";
+import {
+  PREFERENCES_KEY,
+  SCHEMA_VERSION,
+  SESSION_KEY,
+  preferenceStore,
+} from "@/stores/preferenceStore";
 import {
   hydratePreferencesFromStorage,
   loadSessionSnapshot,
@@ -53,5 +58,39 @@ describe("boot animation preference", () => {
     expect(workspaceStore.getState().bootMaskActive).toBe(true);
     workspaceStore.getState().resetRuntime();
     expect(workspaceStore.getState().bootMaskActive).toBe(false);
+  });
+});
+
+describe("session read failures", () => {
+  function messages(): string[] {
+    return workspaceStore.getState().messages.map((entry) => entry.text);
+  }
+
+  it("reports a corrupted saved session", () => {
+    window.localStorage.setItem(SESSION_KEY, "{not valid json");
+    hydratePreferencesFromStorage();
+    expect(messages().some((text) => text.includes("Saved session could not be read"))).toBe(
+      true,
+    );
+  });
+
+  it("reports a session written by a newer version", () => {
+    window.localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ version: SCHEMA_VERSION + 5 }),
+    );
+    loadSessionSnapshot();
+    expect(messages().some((text) => text.includes("newer version"))).toBe(true);
+  });
+
+  it("reports invalid legacy preferences instead of silently resetting", () => {
+    window.localStorage.setItem(
+      PREFERENCES_KEY,
+      JSON.stringify({ theme: 42, fontSize: "huge" }),
+    );
+    hydratePreferencesFromStorage();
+    expect(messages().some((text) => text.includes("preferences were invalid"))).toBe(
+      true,
+    );
   });
 });

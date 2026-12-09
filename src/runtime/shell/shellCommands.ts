@@ -210,14 +210,29 @@ function permissions(entry: { type: "file" | "directory" }): string {
   return entry.type === "directory" ? "drwxr-xr-x" : "-rw-r--r--";
 }
 
-async function readPathText(path: string): Promise<string | null> {
+async function readPathText(
+  path: string,
+  onError?: (message: string) => void,
+): Promise<string | null> {
   const filesystem = vfs();
-  if (!filesystem) return null;
+  if (!filesystem) {
+    onError?.("Virtual filesystem is not ready.");
+    return null;
+  }
   const node = filesystem.getNode(path);
-  if (!node || node.type !== "file") return null;
+  if (!node) {
+    onError?.(`no such file or directory: ${path}`);
+    return null;
+  }
+  if (node.type !== "file") {
+    onError?.(`not a file: ${path}`);
+    return null;
+  }
   try {
     return await filesystem.readFile(path);
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    onError?.(`cannot read ${path}: ${message}`);
     return null;
   }
 }
@@ -357,8 +372,13 @@ async function runHead(args: string[], cwd: string, stdin: string[]): Promise<Co
 
   let source = stdin;
   if (positional[0]) {
-    const text = await readPathText(resolveTarget(cwd, positional[0]));
-    if (text === null) return errorLine(`head: cannot read ${positional[0]}`);
+    let readError: string | null = null;
+    const text = await readPathText(resolveTarget(cwd, positional[0]), (message) => {
+      readError = message;
+    });
+    if (text === null) {
+      return errorLine(`head: ${readError ?? `cannot read ${positional[0]}`}`);
+    }
     source = text.split(/\r?\n/);
   }
   if (source.length === 0) return errorLine("head: no input");
@@ -376,8 +396,13 @@ async function runWc(args: string[], cwd: string, stdin: string[]): Promise<Comm
   }
   let source = stdin;
   if (positional[0]) {
-    const text = await readPathText(resolveTarget(cwd, positional[0]));
-    if (text === null) return errorLine(`wc: cannot read ${positional[0]}`);
+    let readError: string | null = null;
+    const text = await readPathText(resolveTarget(cwd, positional[0]), (message) => {
+      readError = message;
+    });
+    if (text === null) {
+      return errorLine(`wc: ${readError ?? `cannot read ${positional[0]}`}`);
+    }
     source = text.split(/\r?\n/);
   }
   if (source.length === 0) return errorLine("wc: no input");
@@ -439,13 +464,23 @@ async function runGrep(args: string[], cwd: string, stdin: string[]): Promise<Co
     .filter((path) => path.startsWith(target === "/" ? "/" : `${target}/`));
 
   const lines: ShellOutputLine[] = [];
+  const unreadable: ShellOutputLine[] = [];
   for (const file of files) {
-    const text = await readPathText(file);
+    const text = await readPathText(file, (message) => {
+      unreadable.push(shellText(`grep: ${message}`, "error"));
+    });
     if (text === null) continue;
     lines.push(...collect(text, file));
     if (lines.length >= 200) break;
   }
-  return output(lines.length > 0 ? lines.slice(0, 200) : [shellText("(no matches)", "muted")]);
+  const matches = lines.slice(0, 200);
+  if (matches.length === 0 && unreadable.length > 0) {
+    return output(unreadable.slice(0, 200));
+  }
+  return output([
+    ...(matches.length > 0 ? matches : [shellText("(no matches)", "muted")]),
+    ...unreadable.slice(0, 200),
+  ]);
 }
 
 function runFind(args: string[]): CommandOutcome {
@@ -690,8 +725,13 @@ export async function runShellCommand(
       if (!path) {
         return stdin.length > 0 ? output(fileLines(stdin.join("\n"))) : errorLine("cat: missing file");
       }
-      const text = await readPathText(path);
-      if (text === null) return errorLine(`cat: cannot read ${args[0]}`);
+      let readError: string | null = null;
+      const text = await readPathText(path, (message) => {
+        readError = message;
+      });
+      if (text === null) {
+        return errorLine(`cat: ${readError ?? `cannot read ${args[0]}`}`);
+      }
       return output(fileLines(text));
     }
     case "head":

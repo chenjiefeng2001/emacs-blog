@@ -16,6 +16,15 @@ export function requestCodeWrap(): void {
   window.dispatchEvent(new CustomEvent("emacs-blog:code-wrap"));
 }
 
+function zoomCurrentImage(action: ImageZoomAction): void {
+  const buffer = getCurrentBuffer();
+  if (buffer?.type !== "image") {
+    workspaceStore.getState().pushMessage("No image at point", "hint");
+    return;
+  }
+  requestImageZoom(action);
+}
+
 export function registerMediaCommands(registry: CommandRegistry): void {
   registry.register({
     name: "open-asset-external",
@@ -34,7 +43,7 @@ export function registerMediaCommands(registry: CommandRegistry): void {
     name: "image-zoom-in",
     description: "Zoom the image in",
     run() {
-      requestImageZoom("in");
+      zoomCurrentImage("in");
     },
   });
 
@@ -42,7 +51,7 @@ export function registerMediaCommands(registry: CommandRegistry): void {
     name: "image-zoom-out",
     description: "Zoom the image out",
     run() {
-      requestImageZoom("out");
+      zoomCurrentImage("out");
     },
   });
 
@@ -50,7 +59,7 @@ export function registerMediaCommands(registry: CommandRegistry): void {
     name: "image-zoom-reset",
     description: "Reset the image zoom",
     run() {
-      requestImageZoom("reset");
+      zoomCurrentImage("reset");
     },
   });
 
@@ -58,6 +67,11 @@ export function registerMediaCommands(registry: CommandRegistry): void {
     name: "toggle-code-wrap",
     description: "Toggle soft wrapping in the code viewer",
     run() {
+      const buffer = getCurrentBuffer();
+      if (buffer?.type !== "code") {
+        workspaceStore.getState().pushMessage("No code buffer at point", "hint");
+        return;
+      }
       requestCodeWrap();
     },
   });

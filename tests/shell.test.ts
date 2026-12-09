@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FileNode } from "@/shared/types";
 import {
   VirtualFilesystem,
+  getVirtualFilesystem,
   setVirtualFilesystem,
 } from "@/runtime/filesystem/filesystem";
 import {
@@ -112,5 +113,20 @@ describe("shell pipelines", () => {
     const outcome = await executePipeline(["clear"], "/");
     expect(outcome.clear).toBe(true);
     expect(outcome.lines).toHaveLength(0);
+  });
+
+  it("reports unreadable files in grep instead of skipping them", async () => {
+    const filesystem = getVirtualFilesystem();
+    const readFile = vi
+      .spyOn(filesystem, "readFile")
+      .mockRejectedValue(new Error("permission denied"));
+    try {
+      const outcome = await executePipeline(["grep todo /blog"], "/");
+      const text = outcome.stdout.join("\n");
+      expect(text).toContain("grep: cannot read");
+      expect(text).toContain("permission denied");
+    } finally {
+      readFile.mockRestore();
+    }
   });
 });

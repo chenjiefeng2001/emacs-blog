@@ -217,12 +217,20 @@ export function startUrlSync(): () => void {
 
   const onPopState = () => {
     const target = currentRoute();
-    void openRouteTarget(target).then((opened) => {
-      if (!opened) {
-        workspaceStore.getState().pushMessage(`No route: ${target.path}`, "error");
+    void openRouteTarget(target)
+      .then((opened) => {
+        if (!opened) {
+          workspaceStore.getState().pushMessage(`No route: ${target.path}`, "error");
+          showBuffer(ensureDashboard());
+        }
+      })
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        workspaceStore
+          .getState()
+          .pushMessage(`Could not open ${target.path}: ${message}`, "error");
         showBuffer(ensureDashboard());
-      }
-    });
+      });
   };
 
   const unsubscribe = workspaceStore.subscribe(sync);
