@@ -183,7 +183,7 @@ async function main() {
   await fs.writeFile(path.join(DIST, ".nojekyll"), "", "utf8");
 
   console.log(
-    `✓ pages generated: ${published.length} article route(s), ${collectDirectories(filesystem).length} directory route(s), search + 404 fallback`,
+    `[ok] pages generated: ${published.length} article route(s), ${collectDirectories(filesystem).length} directory route(s), search + 404 fallback`,
   );
 }
 

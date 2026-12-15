@@ -17,9 +17,9 @@ export const SITE = {
   /** Absolute, base-prefixed, always ends with a slash. */
   base,
   /** Canonical origin + base path, without a trailing slash. */
-  url: (process.env.SITE_URL ?? "https://your-username.github.io/emacs-blog").replace(/\/$/, ""),
+  url: (process.env.SITE_URL ?? "https://chenjiefeng2001.github.io/emacs-blog").replace(/\/$/, ""),
   title: "My Digital Garden",
-  author: "Your Name",
+  author: "Jiefeng Chen",
   description:
     "A keyboard-driven personal knowledge environment: an Emacs-inspired blog that runs entirely in the browser.",
   locale: "en",

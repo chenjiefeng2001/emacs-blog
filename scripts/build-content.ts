@@ -964,7 +964,7 @@ async function main() {
   }
 
   if (validationErrors.length > 0) {
-    console.error("\n✖ Content validation failed:\n");
+    console.error("\n[x] Content validation failed:\n");
     for (const message of validationErrors) console.error(`  - ${message}`);
     console.error("\nFix the metadata above and rebuild.\n");
     process.exit(1);
@@ -1289,7 +1289,7 @@ async function main() {
   const sizeKb = await directorySizeKb(GENERATED_DIR);
   console.log(
     [
-      `✓ content built: ${allPosts.length} post(s) (${compiled.filter((record) => record.format === "org").length} org), ${skippedDrafts.length} draft(s) skipped`,
+      `[ok] content built: ${allPosts.length} post(s) (${compiled.filter((record) => record.format === "org").length} org), ${skippedDrafts.length} draft(s) skipped`,
       `  assets: ${assetFiles.length} · todos: ${allTodos.length} · graph edges: ${graph.edges.length}`,
       `  drafts included: ${INCLUDE_DRAFTS ? "yes (development)" : "no"}`,
       `  generated assets: ${sizeKb} KiB in public/generated`,

@@ -9,3 +9,19 @@ coverage/
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+
+# Secrets and local credentials: never commit these.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+
+# Local audit and scratch artifacts: never publish these.
+audit/
+*-audit.md
+scan-out.txt
+scan.py
+scan2.py

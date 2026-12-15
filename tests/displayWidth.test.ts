@@ -42,9 +42,11 @@ describe("displayWidth", () => {
   });
 
   it("counts characters as code points, not UTF-16 units", () => {
-    expect(charCount("a😀日")).toBe(3);
-    expect(charAt("a😀日", 1)).toBe("😀");
-    expect(charAt("a😀日", 3)).toBe("");
+    // U+20BB7 is an astral-plane wide character (a surrogate pair in UTF-16).
+    const astral = "\u{20BB7}";
+    expect(charCount(`a${astral}日`)).toBe(3);
+    expect(charAt(`a${astral}日`, 1)).toBe(astral);
+    expect(charAt(`a${astral}日`, 3)).toBe("");
     expect(charCount("")).toBe(0);
   });
 
@@ -56,7 +58,7 @@ describe("displayWidth", () => {
     expect(charIndexForVisualColumn("日本語a", 99)).toBe(4);
     // Goal inside a wide character resolves to that character's start.
     expect(charIndexForVisualColumn("a日b", 2)).toBe(2);
-    expect(visualColumnOf("a😀b", 2)).toBe(3);
-    expect(charIndexForVisualColumn("a😀b", 3)).toBe(2);
+    expect(visualColumnOf("a\u{20BB7}b", 2)).toBe(3);
+    expect(charIndexForVisualColumn("a\u{20BB7}b", 3)).toBe(2);
   });
 });

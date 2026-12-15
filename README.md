@@ -6,12 +6,17 @@ pre-compiled at build time, and the interaction layer is a small Emacs-like
 runtime (buffers, windows, prefix keymaps, named commands, a completing
 minibuffer and a read-only virtual filesystem).
 
+- **Live demo:** https://chenjiefeng2001.github.io/emacs-blog/
+- **Repository:** https://github.com/chenjiefeng2001/emacs-blog
+
 V2 adds Org-mode notes with TODO management, a relationship graph, PDF/image/code
 viewers, an enhanced Dired, metadata search filters and customizable key bindings.
 
 No backend. No database. No tracking.
 
 ## Quick start
+
+Requirements: Node.js 22 (see `.nvmrc`) and npm.
 
 ```bash
 npm install
@@ -254,12 +259,21 @@ Key decisions:
 ## Deployment
 
 The workflow at `.github/workflows/deploy.yml` builds and deploys on push to
-`main`. Configure **Settings → Pages → Source → GitHub Actions**.
+`main`. The repository's Pages source is set to **GitHub Actions**, so no
+manual step is needed after the first push.
 
 The workflow derives `SITE_BASE` and `SITE_URL` from the repository name, so it
-works for both project pages (`/repo/`) and user pages (`/`). For a custom
-domain, set `SITE_BASE=/` and `SITE_URL=https://your-domain` in the build
-environment.
+works for both project pages (`/<repo>/`) and user pages (`/`). This repository
+is published as a project page at
+https://chenjiefeng2001.github.io/emacs-blog/ . For a custom domain, set
+`SITE_BASE=/` and `SITE_URL=https://<your-domain>` in the build environment.
+
+`.github/workflows/ci.yml` runs the typecheck, tests and production build on
+every push and pull request.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and issue reports.
 
 ## Accessibility / normal visitors
 
@@ -272,4 +286,5 @@ bottom toolbar.
 
 ## License
 
-Content © the author. Code: MIT.
+Code is licensed under the MIT License (see [LICENSE](LICENSE)). Sample content
+is published by the author.

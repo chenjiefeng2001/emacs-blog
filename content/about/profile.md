@@ -16,8 +16,7 @@ operating systems, programming languages and interaction design.
 
 ## Contact
 
-- GitHub: [@your-username](https://github.com/your-username)
-- Email: [you@example.com](mailto:you@example.com)
+- GitHub: [@chenjiefeng2001](https://github.com/chenjiefeng2001)
 
 ## This garden
 
